@@ -68,8 +68,8 @@ end
 
 function init_gear_sets()
     sets.weapons                 = sets.weapons or {}
-    sets.weapons.Default         = sets.weapons.Default or {main="Marin Staff +1"}
-    sets.weapons.BurstWeapons    = sets.weapons.Default
+    sets.weapons.Default         = sets.weapons.Default or {main="Marin Staff +1", sub="Daduchos Grip"}
+    sets.weapons.BurstWeapons    = {main="Bunzi Rod", sub="Ammurapi Shield"}
 
     -- Buff overlay sets
     sets.buff                    = sets.buff or {}
@@ -111,6 +111,15 @@ function init_gear_sets()
         waist="Embla Sash",
     }
 
+    sets.weapons.Club = {
+    main = "YourClub",      -- e.g. Maxentius / Bunzi's Rod
+    sub  = "YourShield",    -- grip is illegal on 1H — use a shield
+}
+
+sets.weapons.Staff = {
+    main = "YourStaff",     -- e.g. Mpaca's Staff / Marin Staff +1
+    sub  = "YourGrip",      -- grip only with 2H
+}
     sets.precast.FC['Enhancing Magic'] = set_combine(sets.precast.FC, {
         ear1="Magnetic Earring",
         waist="Embla Sash",

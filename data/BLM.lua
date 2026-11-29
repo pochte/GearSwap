@@ -1,26 +1,48 @@
 -- BLM.lua — Changelog
+-- 2026-11-29: Weapon lock modes: None (Unlocked), Club, Staff.
+--             Midcast may freely change main/sub only when Weapons = None.
+--             Define sets.weapons.Club and sets.weapons.Staff in your gear file.
+
 function get_sets()
     -- Load and initialize the include file.
     include('Sel-Include.lua')
 end
+
 function job_setup()
 	state.Buff['Mana Wall'] = buffactive['Mana Wall'] or false
 	state.Buff['Manafont'] = buffactive['Manafont'] or false
 	state.Buff['Manawell'] = buffactive['Manawell'] or false
+
     LowTierNukes = S{'Stone', 'Water', 'Aero', 'Fire', 'Blizzard', 'Thunder',
         'Stone II', 'Water II', 'Aero II', 'Fire II', 'Blizzard II', 'Thunder II',
         'Stonega', 'Waterga', 'Aeroga', 'Firaga', 'Blizzaga', 'Thundaga'}
+
     MaxNukeTier = 6
     AutoManawellSpells = S{'Impact'}
 	AutoManawellOccultSpells = S{'Impact','Meteor','Thundaja','Blizzaja','Firaja','Thunder VI','Blizzard VI',}
+
 	state.DeathMode = M{['description'] = 'Death Mode', 'Off', 'Single', 'Lock'}
 	state.AutoManawell = M(true, 'Auto Manawell Mode')
+
+	-- Weapon lock modes (Sel keys on the literal name 'None' for unlocked):
+	--   None  = Unlocked — midcast free to swap main/sub (staff+grip, club+shield, etc.)
+	--   Club  = lock sets.weapons.Club
+	--   Staff = lock sets.weapons.Staff
+	-- Cycle: //gs c cycle Weapons   or   //gs c set Weapons Club
+	state.Weapons:options('None','Club','Staff')
+
 	autows = 'Vidohunir'
 	autofood = 'Pear Crepe'
-	init_job_states({"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoManawell","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},{"AutoBuffMode","Weapons","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode","TreasureMode",})
+
+	init_job_states(
+		{"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoManawell","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},
+		{"AutoBuffMode","Weapons","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode","TreasureMode"}
+	)
 end
+
 function job_filtered_action(spell, eventArgs)
 end
+
 function job_pretarget(spell, spellMap, eventArgs)
 	if spell.action_type == 'Magic' then
 		if state.AutoManawell.value and (AutoManawellSpells:contains(spell.english) or (state.CastingMode.value == 'OccultAcumen' and AutoManawellOccultSpells:contains(spell.english) and actual_cost(spell) > player.mp)) then
@@ -34,6 +56,7 @@ function job_pretarget(spell, spellMap, eventArgs)
 		end
 	end
 end
+
 function job_precast(spell, spellMap, eventArgs)
 	check_ecphoria_for_ja(spell)
 	if spell.action_type == 'Magic' then
@@ -47,6 +70,7 @@ function job_precast(spell, spellMap, eventArgs)
         end
 	end
 end
+
 function job_post_precast(spell, spellMap, eventArgs)
 	if spell.action_type == 'Magic' and state.DeathMode.value ~= 'Off' then
 		equip(sets.precast.FC.Death)
@@ -63,9 +87,11 @@ function job_post_precast(spell, spellMap, eventArgs)
 		equip(sets.buff['Mana Wall'])
 	end
 end
+
 -- Set eventArgs.handled to true if we don't want any automatic gear equipping to be done.
 function job_midcast(spell, action, spellMap, eventArgs)
 end
+
 function job_post_midcast(spell, spellMap, eventArgs)
 	if spell.action_type == 'Magic' then
 		if state.DeathMode.value ~= 'Off' and spell.english ~= 'Death' then
@@ -88,10 +114,6 @@ function job_post_midcast(spell, spellMap, eventArgs)
 			end
 			if spell.element == world.weather_element or spell.element == world.day_element then
 				if state.CastingMode.value == 'Fodder' or state.CastingMode.value == 'Normal' then
-					-- if item_available('Twilight Cape') and not LowTierNukes:contains(spell.english) and not state.Capacity.value then
-						-- sets.TwilightCape = {back="Twilight Cape"}
-						-- equip(sets.TwilightCape)
-					-- end
 					if spell.element == world.day_element then
 						if item_available('Zodiac Ring') then
 							sets.ZodiacRing = {ring2="Zodiac Ring"}
@@ -110,6 +132,7 @@ function job_post_midcast(spell, spellMap, eventArgs)
 		end
 	end
 end
+
 function job_aftercast(spell, spellMap, eventArgs)
     -- Lock feet after using Mana Wall.
     if not spell.interrupted then
@@ -123,13 +146,11 @@ function job_aftercast(spell, spellMap, eventArgs)
         end
     end
 end
+
 -- Job-specific hooks for non-casting events.
--- Called when a player gains or loses a buff.
--- buff == buff gained or lost
--- gain == true if the buff was gained, false if it was lost.
 function job_buff_change(buff, gain)
 end
--- User code that supplements standard library decisions.
+
 -- Custom spell mapping.
 function job_get_spell_map(spell,default_spell_map)
     if default_spell_map == 'Cure' or default_spell_map == 'Curaga' then
@@ -156,6 +177,7 @@ function job_get_spell_map(spell,default_spell_map)
         end
     end
 end
+
 -- Modify the default idle set after it was constructed.
 function job_customize_idle_set(idleSet)
     if buffactive['Sublimation: Activated'] then
@@ -170,9 +192,10 @@ function job_customize_idle_set(idleSet)
 			if sets.latent_refresh then
 				idleSet = set_combine(idleSet, sets.latent_refresh)
 			end
+			-- Only allow latent grip / TP-eat swaps when weapons are Unlocked (None).
 			if (state.Weapons.value == 'None' or state.UnlockWeapons.value) and idleSet.main then
 				local main_table = get_item_table(idleSet.main)
-				if  main_table and main_table.skill == 12 and sets.latent_refresh_grip then
+				if main_table and main_table.skill == 12 and sets.latent_refresh_grip then
 					idleSet = set_combine(idleSet, sets.latent_refresh_grip)
 				end
 				if player.tp > 10 and sets.TPEat then
@@ -189,6 +212,7 @@ function job_customize_idle_set(idleSet)
     end
     return idleSet
 end
+
 -- Modify the default melee set after it was constructed.
 function job_customize_melee_set(meleeSet)
     if state.Buff['Mana Wall'] then
@@ -196,26 +220,29 @@ function job_customize_melee_set(meleeSet)
     end
     return meleeSet
 end
--- Function to display the current relevant user state when doing an update.
+
 function display_current_job_state(eventArgs)
     display_current_caster_state()
     eventArgs.handled = true
 end
+
 function job_self_command(commandArgs, eventArgs)
 		if commandArgs[1]:lower() == 'elemental' then
 			handle_elemental(commandArgs)
-			eventArgs.handled = true			
+			eventArgs.handled = true
 		elseif commandArgs[1]:lower() == 'smartcure' then
 			handle_smartcure(commandArgs)
 			eventArgs.handled = true
 		end
 end
+
 function job_tick()
 	if check_arts() then return true end
 	if check_buff() then return true end
 	if check_buffup() then return true end
 	return false
 end
+
 function check_arts()
 	if (player.sub_job == 'SCH' and not arts_active()) and (buffup ~= '' or (not data.areas.cities:contains(world.area) and ((state.AutoArts.value and player.in_combat) or state.AutoBuffMode.value ~= 'Off'))) then
 		local abil_recasts = windower.ffxi.get_ability_recasts()
@@ -227,11 +254,10 @@ function check_arts()
 	end
 	return false
 end
+
 -- Handling Elemental spells within Gearswap.
 -- Format: gs c elemental <nuke, helix, skillchain1, skillchain2, weather>
 function handle_elemental(cmdParams)
-    -- cmdParams[1] == 'elemental'
-    -- cmdParams[2] == ability to use
     if not cmdParams[2] then
         add_to_chat(123,'Error: No elemental command given.')
         return
@@ -243,7 +269,6 @@ function handle_elemental(cmdParams)
 	elseif command == 'enspell' then
 		windower.chat.input('/ma "En'..data.elements.enspell_of[state.ElementalMode.value]..'" <me>')
 		return
-	--Leave out target, let shortcuts auto-determine it.
 	elseif command == 'weather' then
 		if player.sub_job == 'RDM' then
 			windower.chat.input('/ma "Phalanx" <me>')
@@ -339,7 +364,6 @@ function handle_elemental(cmdParams)
 	elseif command == 'helix' then
 		windower.chat.input('/ma "'..data.elements.helix_of[state.ElementalMode.value]..'helix" '..target..'')
 	elseif command == 'ancientmagic' then
-		-- Try Tier II first; fall back to Tier I if II is unknown, on cooldown, or too expensive.
 		local spell_recasts = windower.ffxi.get_spell_recasts()
 		local ancient = data.elements.ancient_nuke_of[state.ElementalMode.value]
 		local tiers = {' II',''}
@@ -361,6 +385,7 @@ function handle_elemental(cmdParams)
         add_to_chat(123,'Unrecognized elemental command.')
     end
 end
+
 function handle_smartcure(cmdParams)
 	local cureTarget
 	if cmdParams[2] then
@@ -425,7 +450,6 @@ function handle_smartcure(cmdParams)
 			add_to_chat(123,'Abort: Appropriate cures are on cooldown.')
 		end
 	elseif missingHP < 900 then
-		-- Reaches for III first, IV as an upgrade if it's unlocked (ML30+) and off cooldown.
 		if spell_recasts[3] < spell_latency then
 			windower.chat.input('/ma "Cure III" '..cureTarget.id..'')
 		elseif silent_can_use(4) and spell_recasts[4] < spell_latency then
@@ -436,7 +460,6 @@ function handle_smartcure(cmdParams)
 			add_to_chat(123,'Abort: Appropriate cures are on cooldown.')
 		end
 	else
-		-- Biggest HP gap: reach for IV first if unlocked, otherwise III is still the ceiling.
 		if silent_can_use(4) and spell_recasts[4] < spell_latency then
 			windower.chat.input('/ma "Cure IV" '..cureTarget.id..'')
 		elseif spell_recasts[3] < spell_latency then
@@ -448,10 +471,10 @@ function handle_smartcure(cmdParams)
 		end
 	end
 end
+
 function check_buff()
 	if state.AutoBuffMode.value ~= 'Off' and not data.areas.cities:contains(world.area) then
 		local spell_recasts = windower.ffxi.get_spell_recasts()
-		-- [FIX 5]: .Value → .value throughout — capital V returns nil in Sel's framework, silently killing the tick loop
 		for i in pairs(buff_spell_lists[state.AutoBuffMode.value]) do
 			if not buffactive[buff_spell_lists[state.AutoBuffMode.value][i].Buff] and (buff_spell_lists[state.AutoBuffMode.value][i].When == 'Always' or (buff_spell_lists[state.AutoBuffMode.value][i].When == 'Combat' and (player.in_combat or being_attacked)) or (buff_spell_lists[state.AutoBuffMode.value][i].When == 'Engaged' and player.status == 'Engaged') or (buff_spell_lists[state.AutoBuffMode.value][i].When == 'Idle' and player.status == 'Idle') or (buff_spell_lists[state.AutoBuffMode.value][i].When == 'OutOfCombat' and not (player.in_combat or being_attacked))) and spell_recasts[buff_spell_lists[state.AutoBuffMode.value][i].SpellID] < spell_latency and silent_can_use(buff_spell_lists[state.AutoBuffMode.value][i].SpellID) then
 				windower.chat.input('/ma "'..buff_spell_lists[state.AutoBuffMode.value][i].Name..'" <me>')
@@ -463,6 +486,7 @@ function check_buff()
 		return false
 	end
 end
+
 function check_buffup()
 	if buffup ~= '' then
 		local needsbuff = false
@@ -490,8 +514,9 @@ function check_buffup()
 		return false
 	end
 end
+
 buff_spell_lists = {
-	Auto = {--Options for When are: Always, Engaged, Idle, OutOfCombat, Combat
+	Auto = {
 		{Name='Reraise',		Buff='Reraise',			SpellID=113,	When= 'OutOfCombat'},
 		{Name='Stoneskin',		Buff='Stoneskin',		SpellID=54,		When='Always'},
 		{Name='Klimaform',		Buff='Klimaform',		SpellID=287,	When='Always'},

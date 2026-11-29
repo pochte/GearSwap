@@ -440,7 +440,7 @@ function init_gear_sets()
         body="Malignance Tabard",
         hands="Malignance Gloves",
         ring1="Petrov Ring",
-        ring2="Rajas Ring",
+    ring2="Epona's Ring",
         back="Toutatis's Cape",
         waist="Sailfi Belt +1",
         legs="Malignance Tights",
