@@ -43,7 +43,7 @@ function user_job_setup()
     gear.phys_jse_back = "Campestres's Cape"
 
     -- Local binds. Ctrl+` remains reserved for Ullona-Globals.lua.
-    send_command('bind !` input /ja "Release" <me>')
+
     send_command('bind @` gs c cycle MagicBurst')
     send_command('bind ^\\ gs c toggle PactSpamMode')
     send_command('bind !pause gs c toggle AutoSubMode')
@@ -52,9 +52,9 @@ function user_job_setup()
     send_command('bind ^a gs c wheelavatar')
 
     -- Pet command cluster; deliberately avoids the macro number row.
-    send_command('bind !w input /pet "Assault" <t>')
-    send_command('bind !e input /pet "Retreat" <me>')
-    send_command('bind !r input /pet "Release" <me>')
+    send_command('bind !q input /pet "Assault" <t>')
+    send_command('bind !w input /pet "Retreat" <me>')
+    send_command('bind !e input /pet "Release" <me>')
 end
 
 function user_job_unload()

@@ -27,9 +27,7 @@ function user_job_setup()
 
     -- Additional local binds — every keybind noted below for quick reference.
     -- Modifier key: ^ = Ctrl, ! = Alt, @ = Win, ~ = Shift
-    send_command('bind ^q gs c set WeaponLock Staff;gs c set CastingMode OccultAcumen')  -- Ctrl + Q : Staff lock + OccultAcumen
-    send_command('bind !q gs c set WeaponLock None;gs c reset CastingMode;gs c reset DeathMode')  -- Alt + Q : Unlock weapons + reset modes
-    send_command('bind !r gs c set DeathMode Single;gs c set CastingMode MB')  -- Alt + R : One-shot Death + MB casting mode
+send_command('bind !r gs c cycle CastingMode')
     send_command('bind !\\\\ input /ja "Manawell" <me>')          -- Alt + \ : Manawell
     send_command('bind @f9 gs c cycle DeathMode')                 -- Win + F9 : Cycle DeathMode
     send_command('bind @` input /ja "Parsimony" <me>')            -- Win + ` : Parsimony

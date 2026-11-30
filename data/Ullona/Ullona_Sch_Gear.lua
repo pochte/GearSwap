@@ -10,7 +10,7 @@
 
 function user_job_setup()
     state.OffenseMode:options('Normal')
-    state.CastingMode:options('Normal', 'Resistant', 'Proc', 'OccultAcumen', '9k')
+state.CastingMode:options('Normal', 'Resistant', 'MB', 'MB Resistant', '9k')
     state.IdleMode:options('Normal', 'PDT')
     state.HybridMode:options('Normal', 'PDT')
     state.PhysicalDefenseMode:options('PDT')
@@ -50,6 +50,7 @@ function user_job_setup()
     send_command('bind ^\\\\ input /ma "Protect V" <t>')
     send_command('bind @\\\\ input /ma "Shell V" <t>')
     send_command('bind !\\\\ input /ma "Reraise III" <me>')
+        send_command('bind !` gs c cycle CastingMode')
 end
 
 -- Clear every bind this file sets so they don't linger after a job change/reload.

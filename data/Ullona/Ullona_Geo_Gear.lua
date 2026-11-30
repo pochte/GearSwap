@@ -22,7 +22,7 @@ include('smart-ws.lua')
 function user_job_setup()
     -- Modes
     state.OffenseMode:options('Normal', 'None') -- Normal first: engaged set is used when engaged
-    state.CastingMode:options('Normal', 'Resistant', 'Fodder', 'Proc', 'MB', 'MB Resistant')
+    state.CastingMode:options('Normal', 'Resistant','MB', 'MB Resistant')
     state.IdleMode:options('Normal', 'PDT')
     state.PhysicalDefenseMode:options('PDT', 'NukeLock', 'GeoLock', 'PetPDT')
     state.MagicalDefenseMode:options('MDT', 'NukeLock')
@@ -50,6 +50,7 @@ function user_job_setup()
 
     -- Keybinds
     -- ^ = Ctrl, ! = Alt, @ = Win, ~ = Shift
+        send_command('bind !` gs c cycle CastingMode')
     send_command('bind !f12 gs c toggle PetHPMode') -- Alt+F12: Pet HP mode
     send_command('bind @f10 gs c smartna')          -- Win+F10: SmartNa
     send_command('bind ^backspace input /ja "Entrust" <me>')
