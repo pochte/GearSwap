@@ -1,10 +1,23 @@
 -- BLM.lua — Changelog
+-- 2026-11-30b: Replaced state.Weapons with custom state.WeaponLock to avoid
+--              Sel's built-in Weapons handler (unknown field / no hard lock).
+--              Same enable → equip → disable pattern as RDM.
+-- 2026-11-30: Weapon lock rewritten to RDM-style enable/equip/disable.
 -- 2026-11-29: Weapon lock modes: None (Unlocked), Club, Staff.
---             Midcast may freely change main/sub only when Weapons = None.
---             Define sets.weapons.Club and sets.weapons.Staff in your gear file.
+
+-- Real item names for each lock mode (single-word tokens).
+weapon_mode_items = {
+    Club = {
+        main = "Maxentius",
+        sub  = "Genmei Shield",
+    },
+    Staff = {
+        main = "Marin Staff +1",
+        sub  = "Daduchos Grip",
+    },
+}
 
 function get_sets()
-    -- Load and initialize the include file.
     include('Sel-Include.lua')
 end
 
@@ -24,20 +37,50 @@ function job_setup()
 	state.DeathMode = M{['description'] = 'Death Mode', 'Off', 'Single', 'Lock'}
 	state.AutoManawell = M(true, 'Auto Manawell Mode')
 
-	-- Weapon lock modes (Sel keys on the literal name 'None' for unlocked):
-	--   None  = Unlocked — midcast free to swap main/sub (staff+grip, club+shield, etc.)
-	--   Club  = lock sets.weapons.Club
-	--   Staff = lock sets.weapons.Staff
-	-- Cycle: //gs c cycle Weapons   or   //gs c set Weapons Club
-	state.Weapons:options('None','Club','Staff')
+	-- Custom lock state — do NOT use Sel's state.Weapons (its internal handler
+	-- expects different set names and throws "unknown field" with Club/Staff).
+	--   None  = unlocked — midcast free to swap main/sub
+	--   Club  = lock Maxentius + Genmei Shield
+	--   Staff = lock Marin Staff +1 + Daduchos Grip
+	-- Cycle: //gs c cycle WeaponLock
+	state.WeaponLock = M{['description'] = 'Weapon Lock', 'None', 'Club', 'Staff'}
 
-	autows = 'Vidohunir'
+	autows = 'Myrkr'
 	autofood = 'Pear Crepe'
 
 	init_job_states(
 		{"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoManawell","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},
-		{"AutoBuffMode","Weapons","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode","TreasureMode"}
+		{"AutoBuffMode","WeaponLock","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode"}
 	)
+end
+
+-- ---------------------------------------------------------------------------
+-- Weapon locking (RDM pattern)
+-- disable() blocks GearSwap from changing that slot, so equip FIRST, then lock.
+-- ---------------------------------------------------------------------------
+function lock_selected_weapons()
+    enable('main', 'sub')
+
+    if state.WeaponLock.value == 'None' then
+        return
+    end
+
+    local weapons = weapon_mode_items[state.WeaponLock.value]
+    if not weapons then
+        return
+    end
+
+    equip(weapons)
+    disable('main')
+    disable('sub')
+end
+
+function job_state_change(stateField, newValue, oldValue)
+    -- Sel may pass description ("Weapon Lock") or key ("WeaponLock")
+    if stateField == 'Weapon Lock' or stateField == 'WeaponLock' then
+        enable('main', 'sub')
+        send_command('wait 0.2; gs c lockselectedweapons')
+    end
 end
 
 function job_filtered_action(spell, eventArgs)
@@ -77,7 +120,6 @@ function job_post_precast(spell, spellMap, eventArgs)
 	elseif spell.type == 'WeaponSkill' then
 		local WSset = standardize_set(get_precast_set(spell, spellMap))
 		if (WSset.ear1 == "Moonshade Earring" or WSset.ear2 == "Moonshade Earring") then
-			-- Replace Moonshade Earring if we're at cap TP
 			if sets.MaxTP and get_effective_player_tp(spell, WSset) > 3200 then
 				equip(sets.MaxTP[spell.english] or sets.MaxTP)
 			end
@@ -88,7 +130,6 @@ function job_post_precast(spell, spellMap, eventArgs)
 	end
 end
 
--- Set eventArgs.handled to true if we don't want any automatic gear equipping to be done.
 function job_midcast(spell, action, spellMap, eventArgs)
 end
 
@@ -134,7 +175,6 @@ function job_post_midcast(spell, spellMap, eventArgs)
 end
 
 function job_aftercast(spell, spellMap, eventArgs)
-    -- Lock feet after using Mana Wall.
     if not spell.interrupted then
         if spell.english == 'Sleep' or spell.english == 'Sleepga' then
             send_command('@timers c "'..spell.english..' ['..spell.target.name..']" 60 down spells/00220.png')
@@ -145,13 +185,12 @@ function job_aftercast(spell, spellMap, eventArgs)
 			if state.DisplayMode.value then update_job_states()	end
         end
     end
+    send_command('wait 0.1; gs c lockselectedweapons')
 end
 
--- Job-specific hooks for non-casting events.
 function job_buff_change(buff, gain)
 end
 
--- Custom spell mapping.
 function job_get_spell_map(spell,default_spell_map)
     if default_spell_map == 'Cure' or default_spell_map == 'Curaga' then
         if world.weather_element == 'Light' then
@@ -178,8 +217,14 @@ function job_get_spell_map(spell,default_spell_map)
     end
 end
 
--- Modify the default idle set after it was constructed.
 function job_customize_idle_set(idleSet)
+    if state.WeaponLock.value ~= 'None' then
+        local weapons = weapon_mode_items[state.WeaponLock.value]
+        if weapons then
+            idleSet = set_combine(idleSet, weapons)
+        end
+    end
+
     if buffactive['Sublimation: Activated'] then
         if (state.IdleMode.value == 'Normal' or state.IdleMode.value:contains('Sphere')) and sets.buff.Sublimation then
             idleSet = set_combine(idleSet, sets.buff.Sublimation)
@@ -192,8 +237,7 @@ function job_customize_idle_set(idleSet)
 			if sets.latent_refresh then
 				idleSet = set_combine(idleSet, sets.latent_refresh)
 			end
-			-- Only allow latent grip / TP-eat swaps when weapons are Unlocked (None).
-			if (state.Weapons.value == 'None' or state.UnlockWeapons.value) and idleSet.main then
+			if state.WeaponLock.value == 'None' and idleSet.main then
 				local main_table = get_item_table(idleSet.main)
 				if main_table and main_table.skill == 12 and sets.latent_refresh_grip then
 					idleSet = set_combine(idleSet, sets.latent_refresh_grip)
@@ -213,8 +257,13 @@ function job_customize_idle_set(idleSet)
     return idleSet
 end
 
--- Modify the default melee set after it was constructed.
 function job_customize_melee_set(meleeSet)
+    if state.WeaponLock.value ~= 'None' then
+        local weapons = weapon_mode_items[state.WeaponLock.value]
+        if weapons then
+            meleeSet = set_combine(meleeSet, weapons)
+        end
+    end
     if state.Buff['Mana Wall'] then
 		meleeSet = set_combine(meleeSet, sets.buff['Mana Wall'])
     end
@@ -233,7 +282,14 @@ function job_self_command(commandArgs, eventArgs)
 		elseif commandArgs[1]:lower() == 'smartcure' then
 			handle_smartcure(commandArgs)
 			eventArgs.handled = true
+		elseif commandArgs[1]:lower() == 'lockselectedweapons' then
+			lock_selected_weapons()
+			eventArgs.handled = true
 		end
+end
+
+function job_update(cmdParams, eventArgs)
+    send_command('wait 0.1; gs c lockselectedweapons')
 end
 
 function job_tick()
@@ -255,8 +311,6 @@ function check_arts()
 	return false
 end
 
--- Handling Elemental spells within Gearswap.
--- Format: gs c elemental <nuke, helix, skillchain1, skillchain2, weather>
 function handle_elemental(cmdParams)
     if not cmdParams[2] then
         add_to_chat(123,'Error: No elemental command given.')

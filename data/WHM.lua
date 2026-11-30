@@ -1,10 +1,29 @@
 -- WHM.lua
+-- Changelog
+-- 2026-11-30b: Replaced state.Weapons with custom state.WeaponLock to avoid
+--              Sel's built-in Weapons handler (unknown field / no hard lock).
+-- 2026-11-30: Weapon lock rewritten to RDM-style enable/equip/disable.
+--             Modes: None (unlocked), MeleeWeapons, DualWeapons.
+--             Midcast cannot overwrite locked main/sub.
+
+-- Real item names for each lock mode (single-word tokens for status bar).
+weapon_mode_items = {
+    MeleeWeapons = {
+        main = "Maxentius",
+        sub  = "Genmei Shield",
+        ammo = "Crepuscular Pebble",
+    },
+    DualWeapons = {
+        -- Empty on purpose; fill when you actually dual-wield on WHM.
+    },
+}
+
 -- Initialization.
-function get_sets()    
-    -- Load includes.
+function get_sets()
     include('Sel-Include.lua')
     include('Smart-Caster.lua')
 end
+
 -- Job-independent setup.
 function job_setup()
     state.Buff['Afflatus Solace'] = buffactive['Afflatus Solace'] or false
@@ -16,14 +35,23 @@ function job_setup()
 	autows = 'Mystic Boon'
 	autofood = 'Miso Ramen'
 	state.ElementalMode = M{['description'] = 'Elemental Mode','Light','Dark','Fire','Ice','Wind','Earth','Lightning','Water',}
-	init_job_states({"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},{"AutoBuffMode","Weapons","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode","TreasureMode",})
+
+	-- Custom lock state — do NOT use Sel's state.Weapons (unknown field errors).
+	--   None         = unlocked — midcast free to swap
+	--   MeleeWeapons = lock Maxentius + Genmei Shield
+	--   DualWeapons  = empty (stays unlocked until filled)
+	-- Cycle: //gs c cycle WeaponLock
+	state.WeaponLock = M{['description'] = 'Weapon Lock', 'None', 'MeleeWeapons', 'DualWeapons'}
+
+	init_job_states({"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},{"AutoBuffMode","WeaponLock","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode"})
+
 	function handle_smartcure(cmdParams)
 		if cmdParams[2] then
 			if tonumber(cmdParams[2]) then
 				cureTarget = windower.ffxi.get_mob_by_id(tonumber(cmdParams[2]))
 			else
 				cureTarget = table.concat(cmdParams, ' ', 2)
-				cureTarget = get_closest_mob_by_name(cureTarget) 
+				cureTarget = get_closest_mob_by_name(cureTarget)
 				if not cureTarget.name then cureTarget = player.target end
 				if not cureTarget.name then cureTarget = player end
 			end
@@ -121,16 +149,37 @@ function job_setup()
 		end
 	end
 end
+
+-- ---------------------------------------------------------------------------
+-- Weapon locking (same pattern as RDM / BLM)
+-- equip first, then disable so midcast cannot overwrite locked slots.
+-- ---------------------------------------------------------------------------
+function lock_selected_weapons()
+    enable('main', 'sub')
+
+    if state.WeaponLock.value == 'None' then
+        return
+    end
+
+    local weapons = weapon_mode_items[state.WeaponLock.value]
+    if not weapons or not weapons.main then
+        -- DualWeapons empty (or incomplete) — leave unlocked.
+        return
+    end
+
+    equip(weapons)
+    disable('main')
+    disable('sub')
+end
+
 -- Job-specific casting hooks.
 function job_filtered_action(spell, eventArgs)
 end
 function job_pretarget(spell, spellMap, eventArgs)
 end
 function job_precast(spell, spellMap, eventArgs)
-	-- Handle Ecphoria Ring during Amnesia.
 	check_ecphoria_for_ja(spell)
 	if spell.action_type == 'Magic' then
-		-- Cure priority takes precedence over weather.
 		if spellMap == 'Cure' or spellMap == 'Curaga' then
 			gear.default.obi_waist = gear.obi_cure_waist
 			gear.default.obi_back = gear.obi_cure_back
@@ -148,7 +197,6 @@ function job_precast(spell, spellMap, eventArgs)
 				return
 			end
 		end
-		-- Run shared smart-casting logic after WHM-specific handling.
 		smart_caster_precast(spell, spellMap, eventArgs)
 	elseif spell.type == 'JobAbility' then
 		local abil_recasts = windower.ffxi.get_ability_recasts()
@@ -165,7 +213,6 @@ function job_post_precast(spell, spellMap, eventArgs)
 	if spell.type == 'WeaponSkill' then
 		local WSset = standardize_set(get_precast_set(spell, spellMap))
 		if (WSset.ear1 == "Moonshade Earring" or WSset.ear2 == "Moonshade Earring") then
-			-- Replace Moonshade Earring at cap TP.
 			if sets.MaxTP and get_effective_player_tp(spell, WSset) > 3200 then
 				equip(sets.MaxTP[spell.english] or sets.MaxTP)
 			end
@@ -173,7 +220,6 @@ function job_post_precast(spell, spellMap, eventArgs)
 	end
 end
 function job_post_midcast(spell, spellMap, eventArgs)
-    -- Apply Divine Caress gear first.
     if spellMap == 'StatusRemoval' then
 		if state.Buff['Divine Caress'] then
 			equip(sets.buff['Divine Caress'])
@@ -204,7 +250,6 @@ function job_post_midcast(spell, spellMap, eventArgs)
 		if spell.element and sets.element[spell.element] then
 			equip(sets.element[spell.element])
 		end
-		-- MP recovery for elemental nukes.
 		try_recover_mp()
     end
 end
@@ -217,8 +262,10 @@ function job_aftercast(spell, spellMap, eventArgs)
 			if state.DisplayMode.value then update_job_states()	end
         end
     end
+    -- Re-lock after every action.
+    send_command('wait 0.1; gs c lockselectedweapons')
 end
--- Job-specific non-casting hooks.
+
 -- Custom spell mapping.
 function job_get_spell_map(spell, default_spell_map)
     if spell.action_type == 'Magic' then
@@ -226,13 +273,13 @@ function job_get_spell_map(spell, default_spell_map)
 			if world.weather_element == 'Light' then
 				return 'LightWeatherCuraga'
 			elseif world.day_element == 'Light' then
-				return 'LightDayCuraga'	
+				return 'LightDayCuraga'
 			end
 		elseif default_spell_map == 'Cure' then
-			if state.Weapons.value ~= 'None' then
+			if state.WeaponLock.value ~= 'None' then
 				if state.Buff['Afflatus Solace'] then
 					if world.weather_element == 'Light' then
-						return '"MeleeLightWeatherCureSolace'
+						return 'MeleeLightWeatherCureSolace'
 					elseif world.day_element == 'Light' then
 						return 'MeleeLightDayCureSolace'
 					else
@@ -269,7 +316,15 @@ function job_get_spell_map(spell, default_spell_map)
         end
     end
 end
+
 function job_customize_idle_set(idleSet)
+    if state.WeaponLock.value ~= 'None' then
+        local weapons = weapon_mode_items[state.WeaponLock.value]
+        if weapons and weapons.main then
+            idleSet = set_combine(idleSet, weapons)
+        end
+    end
+
     if buffactive['Sublimation: Activated'] then
         if (state.IdleMode.value == 'Normal' or state.IdleMode.value:contains('Sphere')) and sets.buff.Sublimation then
             idleSet = set_combine(idleSet, sets.buff.Sublimation)
@@ -282,9 +337,9 @@ function job_customize_idle_set(idleSet)
 			if sets.latent_refresh then
 				idleSet = set_combine(idleSet, sets.latent_refresh)
 			end
-			if (state.Weapons.value == 'None' or state.UnlockWeapons.value) and idleSet.main then
+			if state.WeaponLock.value == 'None' and idleSet.main then
 				local main_table = get_item_table(idleSet.main)
-				if  main_table and main_table.skill == 12 and sets.latent_refresh_grip then
+				if main_table and main_table.skill == 12 and sets.latent_refresh_grip then
 					idleSet = set_combine(idleSet, sets.latent_refresh_grip)
 				end
 				if player.tp > 10 and sets.TPEat then
@@ -295,14 +350,27 @@ function job_customize_idle_set(idleSet)
    end
     return idleSet
 end
--- Called by update.
+
+function job_customize_melee_set(meleeSet)
+    if state.WeaponLock.value ~= 'None' then
+        local weapons = weapon_mode_items[state.WeaponLock.value]
+        if weapons and weapons.main then
+            meleeSet = set_combine(meleeSet, weapons)
+        end
+    end
+    return meleeSet
+end
+
 function job_update(cmdParams, eventArgs)
 	if cmdParams[1] == 'user' then check_arts() end
+	send_command('wait 0.1; gs c lockselectedweapons')
 end
+
 function display_current_job_state(eventArgs)
     display_current_caster_state()
     eventArgs.handled = true
 end
+
 function job_self_command(commandArgs, eventArgs)
 	if commandArgs[1]:lower() == 'smartcure' then
 		handle_smartcure(commandArgs)
@@ -328,14 +396,19 @@ function job_self_command(commandArgs, eventArgs)
 	elseif commandArgs[1]:lower() == 'whm' and commandArgs[2] and commandArgs[2]:lower() == 'nuke' then
 		handle_holynuke(commandArgs)
 		eventArgs.handled = true
+	elseif commandArgs[1]:lower() == 'lockselectedweapons' then
+		lock_selected_weapons()
+		eventArgs.handled = true
 	end
 end
+
 function job_tick()
 	if check_arts() then return true end
 	if check_buff() then return true end
 	if check_buffup() then return true end
 	return false
 end
+
 function check_arts()
 	if buffup ~= '' or (not data.areas.cities:contains(world.area) and ((state.AutoArts.value and player.in_combat) or state.AutoBuffMode.value ~= 'Off')) then
 		local abil_recasts = windower.ffxi.get_ability_recasts()
@@ -351,6 +424,7 @@ function check_arts()
 	end
 	return false
 end
+
 -- Bar-element wheel.
 local bar_element_spells = {
 	Fire      = 'Barfira',
@@ -370,6 +444,7 @@ function handle_barelement(cmdParams)
 	end
 	windower.chat.input('/ma "'..spell_name..'" <me>')
 end
+
 -- Bar-status wheel. Water/Dark intentionally share Barpoisonra.
 local bar_status_spells = {
 	Fire      = {name = 'Auspice',      type = 'magic'},
@@ -381,9 +456,13 @@ local bar_status_spells = {
 	Dark      = {name = 'Barpoisonra',  type = 'magic'},
 	Light     = {name = 'Barblindra',   type = 'magic'},
 }
--- Display the current wheel mapping.
+
 function job_state_change(stateField, new_value, old_value)
-    if stateField == 'Elemental Mode' then
+    -- Sel may pass description ("Weapon Lock") or key ("WeaponLock")
+    if stateField == 'Weapon Lock' or stateField == 'WeaponLock' then
+        enable('main', 'sub')
+        send_command('wait 0.2; gs c lockselectedweapons')
+    elseif stateField == 'Elemental Mode' then
         local status_entry = bar_status_spells[new_value]
         local status_name = status_entry and status_entry.name or '?'
         if new_value == 'Light' or new_value == 'Dark' then
@@ -394,6 +473,7 @@ function job_state_change(stateField, new_value, old_value)
         end
     end
 end
+
 function handle_barstatus(cmdParams)
 	local entry = bar_status_spells[state.ElementalMode.value]
 	if not entry then
@@ -406,7 +486,7 @@ function handle_barstatus(cmdParams)
 		windower.chat.input('/ma "'..entry.name..'" <me>')
 	end
 end
--- Try Regen IV down to Regen I.
+
 function handle_smartregen(cmdParams)
 	local target = '<t>'
 	if cmdParams[2] then
@@ -428,7 +508,7 @@ function handle_smartregen(cmdParams)
 	end
 	add_to_chat(123,'Abort: All Regen tiers on cooldown.')
 end
--- Holy/Banish nuke, independent of ElementalMode.
+
 function handle_holynuke(cmdParams)
 	local target = '<t>'
 	if cmdParams[3] then
@@ -449,6 +529,7 @@ function handle_holynuke(cmdParams)
 	end
 	add_to_chat(123,'Abort: All Holy/Banish nukes on cooldown or not enough MP.')
 end
+
 function handle_elemental(cmdParams)
     if not cmdParams[2] then
         add_to_chat(123,'Error: No elemental command given.')
@@ -461,7 +542,6 @@ function handle_elemental(cmdParams)
 	elseif command == 'enspell' then
 		windower.chat.input('/ma "En'..data.elements.enspell_of[state.ElementalMode.value]..'" <me>')
 		return
-	-- Leave out target; shortcuts auto-determine it.
 	elseif command == 'weather' then
 		if player.sub_job == 'RDM' then
 			windower.chat.input('/ma "Phalanx" <me>')
@@ -522,7 +602,7 @@ function handle_elemental(cmdParams)
         add_to_chat(123,'Unrecognized elemental command.')
     end
 end
--- Select Curaga tier from missing HP.
+
 function handle_smartcuraga(cmdParams)
 	local cureTarget
 	if cmdParams[2] then
@@ -577,7 +657,7 @@ function handle_smartcuraga(cmdParams)
 	end
 	add_to_chat(123,'Abort: All Curaga tiers on cooldown.')
 end
--- Cura requires Afflatus Misery; otherwise use Curaga.
+
 function handle_smartcura(cmdParams)
 	if not state.Buff['Afflatus Misery'] then
 		handle_smartcuraga(cmdParams)
@@ -632,6 +712,7 @@ function handle_smartcura(cmdParams)
 	end
 	add_to_chat(123,'Abort: All Cura tiers on cooldown.')
 end
+
 function check_buff()
 	if state.AutoBuffMode.value ~= 'Off' and not data.areas.cities:contains(world.area) then
 		local spell_recasts = windower.ffxi.get_spell_recasts()
@@ -646,6 +727,7 @@ function check_buff()
 		return false
 	end
 end
+
 function check_buffup()
 	if buffup ~= '' then
 		local needsbuff = false
@@ -673,8 +755,9 @@ function check_buffup()
 		return false
 	end
 end
+
 buff_spell_lists = {
-	Auto = {-- When: Always, Engaged, Idle, OutOfCombat, Combat
+	Auto = {
 		{Name='Reraise IV',		Buff='Reraise',		SpellID=848,	When='Idle'},
 		{Name='Aurorastorm',	Buff='Aurorastorm',	SpellID=119,	When='Always'},
 		{Name='Aquaveil',		Buff='Aquaveil',	SpellID=55,		When='OutOfCombat'},

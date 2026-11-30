@@ -257,19 +257,27 @@ function handle_naked(cmdParams)
     enable('main','sub','range','ammo','head','neck','lear','rear','body','hands','lring','rring','back','waist','legs','feet')
     equip(sets.naked)
 end
+-- ---------------------------------------------------------------------------
+-- Weapon lock (preferred system)
+-- Pattern: enable slots → equip sets.weapons[X] → disable main/sub (and range/ammo if set).
+-- None / UnlockWeapons = fully unlocked so midcast can swap staff+grip / club+shield.
+-- ---------------------------------------------------------------------------
 function handle_weapons(cmdParams)
 	local weaponSet
 	if type(cmdParams) == 'string' then
 		weaponSet = cmdParams
-	elseif type(cmdParams) == 'table' then
-		weaponSet = cmdParams[1]
-	end
-	if weaponSet == nil then
-		if sets.weapons[state.Weapons.value] then
-			equip_weaponset(state.Weapons.value)
-		elseif state.Weapons.value == 'None' then
-			enable('main','sub','range','ammo')
+	elseif type(cmdParams) == 'table' and #cmdParams > 0 then
+		-- Support multi-word set names: gs c weapons Dual Naegling
+		weaponSet = table.concat(cmdParams, ' ')
+		-- Prefer first token if the joined name has no matching set
+		if not (sets.weapons and sets.weapons[weaponSet]) and sets.weapons and sets.weapons[cmdParams[1]] then
+			weaponSet = cmdParams[1]
 		end
+	end
+
+	if weaponSet == nil then
+		-- Bare "gs c weapons" → re-apply current lock
+		equip_weaponset(state.Weapons.value)
 	elseif weaponSet:lower() == 'default' then
 		if (player.sub_job == 'DNC' or player.sub_job == 'NIN') and state.Weapons:contains('DualWeapons') and sets.weapons.DualWeapons then
 			if state.Weapons.value ~= 'DualWeapons' then
@@ -278,45 +286,58 @@ function handle_weapons(cmdParams)
 			equip_weaponset('DualWeapons')
 		else
 			state.Weapons:reset()
-			if sets.weapons[state.Weapons.value] then
-				equip_weaponset(state.Weapons.value)
-			elseif state.Weapons.value == 'None' then
-				enable('main','sub','range','ammo')
-			end
-		end
-	elseif sets.weapons[weaponSet] then
-		if state.Weapons:contains(weaponSet) and state.Weapons.value ~= weaponSet then
-			state.Weapons:set(weaponSet)
-		end
-		equip_weaponset(weaponSet)
-	elseif weaponSet:lower() == 'none' then
-		if state.Weapons:contains('None') then
-			enable('main','sub','range','ammo')
-			state.Weapons:set('None')
-		end
-	else
-		if sets.weapons[state.Weapons.value] then
 			equip_weaponset(state.Weapons.value)
 		end
-		add_to_chat(123,"Error: A weapons set for ["..weaponSet.."] does not exist.")
+	elseif weaponSet:lower() == 'none' then
+		if state.Weapons:contains('None') then
+			state.Weapons:set('None')
+		end
+		equip_weaponset('None')
+	elseif sets.weapons and sets.weapons[weaponSet] then
+		if state.Weapons:contains(weaponSet) and state.Weapons.value ~= weaponSet then
+			state.Weapons:set(weaponSet)
+		elseif not state.Weapons:contains(weaponSet) then
+			-- Set exists in gear but isn't in the cycle list — still equip + lock it
+			add_to_chat(122, 'Weapons: equipping '..weaponSet..' (not in cycle list).')
+		end
+		equip_weaponset(weaponSet)
+	else
+		add_to_chat(123, "Error: sets.weapons."..tostring(weaponSet).." does not exist.")
+		-- Keep current lock; do not hard-reset state.Weapons
+		equip_weaponset(state.Weapons.value)
 	end
-	if state.DisplayMode.value then update_job_states()	end
+
+	if state.DisplayMode.value then update_job_states() end
 end
+
 function equip_weaponset(cmdParams)
-	enable('main','sub','range','ammo')
-	if sets.weapons[cmdParams] then
-		equip(sets.weapons[cmdParams])
-	elseif cmdParams ~= 'None' then
-		add_to_chat(123,'Error: A weapons set for ['..cmdParams..'] does not exist.')
+	-- Always unlock first so the new gear can land.
+	enable('main', 'sub', 'range', 'ammo')
+
+	local setName = cmdParams
+	if setName == nil or setName == '' then
+		setName = state.Weapons and state.Weapons.value or 'None'
 	end
-	if state.Weapons.value ~= 'None' then
-		disable('main','sub')
-		if sets.weapons[state.Weapons.value] and (sets.weapons[state.Weapons.value].range or sets.weapons[state.Weapons.value].ranged) then
+
+	-- Fully unlocked
+	if setName == 'None' or (state.UnlockWeapons and state.UnlockWeapons.value) then
+		return
+	end
+
+	local wset = sets.weapons and sets.weapons[setName]
+	if wset then
+		equip(wset)
+		-- Hard-lock main/sub so midcast cannot overwrite.
+		disable('main')
+		disable('sub')
+		if wset.range or wset.ranged then
 			disable('range')
 		end
-		if sets.weapons[state.Weapons.value] and sets.weapons[state.Weapons.value].ammo then
+		if wset.ammo then
 			disable('ammo')
 		end
+	elseif setName ~= 'None' then
+		add_to_chat(123, 'Error: sets.weapons.'..tostring(setName)..' does not exist — slots left unlocked.')
 	end
 end
 function handle_showset(cmdParams)
@@ -761,18 +782,24 @@ function handle_mount(cmdParams)
 	end
 end
 -- Get the state var that matches the requested name.
--- Only returns mode vars.
+-- Only returns mode vars. Matches key, case-insensitive key, or description.
 function get_state(name)
+    if not name then return nil end
     if state[name] then
         return state[name]._class == 'mode' and state[name] or nil
-    else
-        local l_name = name:lower()
-        for key,var in pairs(state) do
-            if key:lower() == l_name then
-                return var._class == 'mode' and var or nil
+    end
+    local l_name = name:lower():gsub('%s+', '')
+    for key, var in pairs(state) do
+        if type(var) == 'table' and var._class == 'mode' then
+            if key:lower():gsub('%s+', '') == l_name then
+                return var
+            end
+            if var.description and tostring(var.description):lower():gsub('%s+', '') == l_name then
+                return var
             end
         end
     end
+    return nil
 end
 -- Function to reset state.Buff values (called from update).
 function reset_buff_states()

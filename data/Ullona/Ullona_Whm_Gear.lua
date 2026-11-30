@@ -1,4 +1,6 @@
 -- CHANGELOG
+-- 2026-11-30: Defense review — removed duplicate legs in StatusRemoval precast;
+--             Doom set nil-safe. PDT/MDT/MEVA pairings confirmed legal.
 -- 2026-11-29: Fixed main/sub pairing (grips only on 2H, shields on 1H).
 --             Fixed Weapons mode: MeleeWeapons now legal; added missing Melee* cure maps
 --             so midcast no longer locks when Weapons ~= None.
@@ -15,9 +17,8 @@ function user_job_setup()
     state.PhysicalDefenseMode:options('PDT')
     state.MagicalDefenseMode:options('MDT')
     state.ResistDefenseMode:options('MEVA')
-    -- 'None' = midcast free to swap staff+grip / club+shield
-    -- 'MeleeWeapons' = lock Maxentius + shield (melee mode)
-    state.Weapons:options('None','MeleeWeapons','DualWeapons')
+    -- Weapon lock is handled by state.WeaponLock in WHM.lua (not Sel's state.Weapons).
+    -- Do not call state.Weapons:options here — that causes Sel unknown field errors.
     state.WeaponskillMode:options('Normal','Fodder')
 
     -- Force Macro Book 1 / Page 1
@@ -139,7 +140,6 @@ function init_gear_sets()
     })
 
     sets.precast.FC.StatusRemoval = set_combine(sets.precast.FC['Healing Magic'], {
-        legs="Piety Pantaloons +3",
         back="Alaunus's Cape",
         head="Ebers Cap +3",
         body="Ebers Bliaut +3",
@@ -536,5 +536,5 @@ function init_gear_sets()
     }
     sets.HPDown = {}
     sets.HPCure = {}
-    sets.buff.Doom = set_combine(sets.buff.Doom, {})
+    sets.buff.Doom = set_combine(sets.buff.Doom or {}, {})
 end

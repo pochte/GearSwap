@@ -9,10 +9,16 @@
 --   * Convoker's pieces are used where their avatar accuracy or BP damage wins.
 --   * Shomonjijoe is centralised in gear.shomonjijoe to avoid spelling it repeatedly.
 --   * Beckoner's Earring +2 is always assigned to ear2 in pet sets.
+--   * Lugalbanda Earring is ear1 in pet damage / engaged sets
+--     (Pet Acc/RAcc/MAcc+15, Pet Atk/RAtk/MAB+15, Pet DT-3%).
 --   * Nyame is not forced into SMN damage sets; it is primarily a defensive option.
 --   * Alt+W = Assault, Alt+E = Retreat, Alt+R = Release.
 --   * Asteria Mitts +1: Carbuncle half-perp + Lv+1, Avatar MAB, idle Refresh.
 --   * Lamassu Mitts +1: Summoning skill, Cait Sith Lv+1, Avatar Mag Acc.
+--
+-- CHANGELOG
+-- 2026-11-30: Added Lugalbanda Earring (ear1) to Physical/Magical BP Rage,
+--             Debuff BP Ward, and Avatar Engaged sets.
 
 function select_default_macro_book()
     set_macro_page(1, 7)
@@ -27,7 +33,7 @@ function user_job_setup()
     set_macro_page(1, 7)
 
     gear.perp_staff = {name = "Mpaca's Staff"}
-    gear.shomonjijoe = {name = "Shomonjijoe +1"} --+1 is a wip. 
+    gear.shomonjijoe = {name = "Shomonjijoe +1"} --+1 is a wip.
     -- Magical Blood Pact / Debuff cape.
     -- Current augments: Pet Magic Accuracy +3, Pet Magic Attack Bonus +3.
     gear.magic_jse_back = {
@@ -69,9 +75,9 @@ function user_job_lockstyle()
 end
 
 function init_gear_sets()
-  
+
     -- Weapon modes
-  
+
     sets.weapons = sets.weapons or {}
     sets.weapons.Tumafyrig = {main="Tumafyrig"}
     sets.weapons.Marquetry = {main="Marquetry Staff"}
@@ -81,9 +87,9 @@ function init_gear_sets()
         feet = gear.merlinic_treasure_feet
     })
 
-  
+
     -- Job abilities
-  
+
     sets.precast.JA['Astral Flow'] = {head="Glyphic Horn +1"}
     sets.precast.JA['Elemental Siphon'] = {
         main="Tumafyrig",
@@ -103,13 +109,13 @@ function init_gear_sets()
     -- Convoker's Horn +1 is an optional +2 Summoning skill over Beckoner's Horn +2;
     -- not worth farming solely for that small gain. Convoker's Bracers +1 are skipped.
 
-  
+
     -- Blood Pact precast / delay reduction
     -- Full Blood Pact recast set. Use every timer-reduction piece available,
     -- especially for Cait Sith's Mewing Lullaby when repeatedly applying it to a
     -- raid boss. Mewing Lullaby has a dedicated named override below.
     -- Damage / accuracy gear belongs in the pet midcast set.
-  
+
     sets.precast.BloodPactWard = {
         ammo="Seraphicaller",
         head="Beckoner's Horn +2",
@@ -132,9 +138,9 @@ function init_gear_sets()
     )
     sets.precast.BloodPactRage = sets.precast.BloodPactWard
 
-  
+
     -- Fast Cast
-  
+
     sets.precast.FC = {
         main="Mpaca's Staff",
         sub="Willpower Grip",
@@ -178,14 +184,14 @@ function init_gear_sets()
         waist="Siegel Sash", legs="Querkening Brais",
     })
 
-  
+
     -- Weaponskills
-  
+
     sets.precast.WS = {}
 
-  
+
     -- Player midcast: healing / status removal
-  
+
     sets.midcast.Cure = {
         main="Bunzi's Rod",
         head="Vanya Hood",
@@ -211,10 +217,10 @@ function init_gear_sets()
         sub="Clemency Grip",
     })
 
-  
+
     -- Player midcast: summoning and nuking
-  
-     sets.midcast['Summoning Magic'] = {
+
+    sets.midcast['Summoning Magic'] = {
         main="Tumafyrig",
         ammo="Seraphicaller",
         head="Beckoner's Horn +2",
@@ -231,76 +237,51 @@ function init_gear_sets()
         waist="Lucidity Sash",
     }
 
-sets.midcast['Elemental Magic'] = sets.midcast['Elemental Magic'] or {}
+    sets.midcast['Elemental Magic'] = sets.midcast['Elemental Magic'] or {}
 
-sets.midcast['Elemental Magic'].Resistant = set_combine(
-    sets.midcast['Elemental Magic'], {
-        main="Mpaca's Staff",
-        head="Inyanga Tiara +2",
-        neck="Incanter's Torque",
-        waist="Null Belt",
-        back="Null Shawl",
-    }
-)
+    sets.midcast['Elemental Magic'].Resistant = set_combine(
+        sets.midcast['Elemental Magic'], {
+            main="Mpaca's Staff",
+            head="Inyanga Tiara +2",
+            neck="Incanter's Torque",
+            waist="Null Belt",
+            back="Null Shawl",
+        }
+    )
 
-sets.midcast['Elemental Magic'].OccultAcumen = set_combine(
-    sets.midcast['Elemental Magic'], {
-        main="Mpaca's Staff",
-        neck="Incanter's Torque",
-        waist="Acerbic Sash +1",
-    }
-)
+    sets.midcast['Elemental Magic'].OccultAcumen = set_combine(
+        sets.midcast['Elemental Magic'], {
+            main="Mpaca's Staff",
+            neck="Incanter's Torque",
+            waist="Acerbic Sash +1",
+        }
+    )
 
-sets.midcast.Impact = set_combine(
-    sets.midcast['Elemental Magic'], {
-        head="empty",
-        body="Twilight Cloak",
-    }
-)
+    sets.midcast.Impact = set_combine(
+        sets.midcast['Elemental Magic'], {
+            head="empty",
+            body="Twilight Cloak",
+        }
+    )
 
-sets.midcast['Elemental Magic'].Resistant = set_combine(
-    sets.midcast['Elemental Magic'], {
-        main="Mpaca's Staff",
-        head="Inyanga Tiara +2",
-        neck="Incanter's Torque",
-        waist="Null Belt",
-        back="Null Shawl",
-    }
-)
+    sets.midcast['Divine Magic'] = set_combine(
+        sets.midcast['Elemental Magic'], {
+            feet="Medium's Sabots",
+            body="Vanya Robe",
+        }
+    )
 
-sets.midcast['Elemental Magic'].OccultAcumen = set_combine(
-    sets.midcast['Elemental Magic'], {
-        main="Mpaca's Staff",
-        neck="Incanter's Torque",
-        waist="Acerbic Sash +1",
-    }
-)
-
-sets.midcast.Impact = set_combine(
-    sets.midcast['Elemental Magic'], {
-        head="empty",
-        body="Twilight Cloak",
-    }
-)
-
-sets.midcast['Divine Magic'] = set_combine(
-    sets.midcast['Elemental Magic'], {
-        feet="Medium's Sabots",
-        body="Vanya Robe",
-    }
-)
-
-sets.midcast['Dark Magic'] = set_combine(
-    sets.midcast['Elemental Magic'], {
-        neck="Erra Pendant",
-        ear1="Alabaster Earring",
-        ear2="Malignance Earring",
-        ring1="Crepuscular Ring",
-        ring2="Evanescence Ring",
-        back="Izdubar Mantle",
-        waist="Eschan Stone",
-    }
-)
+    sets.midcast['Dark Magic'] = set_combine(
+        sets.midcast['Elemental Magic'], {
+            neck="Erra Pendant",
+            ear1="Alabaster Earring",
+            ear2="Malignance Earring",
+            ring1="Crepuscular Ring",
+            ring2="Evanescence Ring",
+            back="Izdubar Mantle",
+            waist="Eschan Stone",
+        }
+    )
     sets.midcast.Drain = set_combine(sets.midcast['Dark Magic'], {
         neck="Erra Pendant", waist="Fucho-no-Obi",
         feet="Merlinic Crackows",
@@ -333,9 +314,9 @@ sets.midcast['Dark Magic'] = set_combine(
     sets.midcast.Bio = sets.midcast.Dia
     sets.midcast['Bio II'] = sets.midcast.Dia
 
-  
+
     -- Enhancing magic
-  
+
     sets.midcast['Enhancing Magic'] = {
         main="Daybreak", sub="Ammurapi Shield", ammo="Psilomene",
         head="Umuthi Hat", body="Bunzi's Robe",
@@ -358,10 +339,9 @@ sets.midcast['Dark Magic'] = set_combine(
         legs="Shedir Seraweels",
     })
 
-  
+
     -- Pet Blood Pact wards
-  
-       -- Pet Blood Pact wards
+
     sets.midcast.Pet = sets.midcast.Pet or {}
     sets.midcast.Pet.BloodPactWard = {
         main="Tumafyrig",
@@ -381,17 +361,17 @@ sets.midcast['Dark Magic'] = set_combine(
     }
 
     sets.midcast.Pet.DebuffBloodPactWard = {
-        main="Marquetry Staff", 
+        main="Marquetry Staff",
         ammo="Seraphicaller",
-        head="Bunzi's Hat", 
+        head="Bunzi's Hat",
         body="Bunzi's Robe",
-        hands="Lamassu Mitts +1", 
+        hands="Lamassu Mitts +1",
         legs="Bunzi's Pants",
         feet="Bunzi's Sabots",
         neck="Adad Amulet",
-        ear1="Enmerkar Earring", 
+        ear1="Lugalbanda Earring",
         ear2="Beck. Earring +2",
-        ring1="C. Palug Ring", 
+        ring1="C. Palug Ring",
         ring2="Murky Ring",
         back=gear.magic_jse_back,
         waist="Regal Belt",
@@ -409,7 +389,7 @@ sets.midcast['Dark Magic'] = set_combine(
         legs="Convoker's Spats +1",
         feet="Convoker's Pigaches +1",
         neck="Shulmanu Collar",
-        ear1="Enmerkar Earring",
+        ear1="Lugalbanda Earring",
         ear2="Beck. Earring +2",
         ring1="C. Palug Ring",
         ring2="Murky Ring",
@@ -435,17 +415,17 @@ sets.midcast['Dark Magic'] = set_combine(
     )
 
     sets.midcast.Pet.MagicalBloodPactRage = {
-        main="Frazil Staff", 
+        main="Frazil Staff",
         ammo="Seraphicaller",
-        head="Bunzi's Hat", 
+        head="Bunzi's Hat",
         body=gear.shomonjijoe,
-        hands="Asteria Mitts +1", 
+        hands="Asteria Mitts +1",
         legs="Enticer's Pants", -- Swapped from Avatara Slops for TP-scaling + Pet MAB/Acc
         feet="Bunzi's Sabots",
         neck="Adad Amulet",
-        ear1="Enmerkar Earring", 
+        ear1="Lugalbanda Earring",
         ear2="Beck. Earring +2",
-        ring1="C. Palug Ring", 
+        ring1="C. Palug Ring",
         ring2="Murky Ring",
         back=gear.magic_jse_back,
         waist="Regal Belt",
@@ -486,9 +466,9 @@ sets.midcast['Dark Magic'] = set_combine(
 
     sets.midcast.Pet.Impact = sets.midcast.Pet.DebuffBloodPactWard
 
-  
+
     -- Idle / perpetuation
-  
+
     sets.idle = {
         main="Mpaca's Staff", sub="Willpower Grip",
         ammo="Crepuscular Pebble",
@@ -516,9 +496,9 @@ sets.midcast['Dark Magic'] = set_combine(
     sets.idle.Avatar = {
         main="Mpaca's Staff", sub="Oneiros Grip",
         ammo="Seraphicaller",
-        head="Beckoner's Horn +2", 
+        head="Beckoner's Horn +2",
         body="Beck. Doublet +2",
-        hands="Beck. Bracers +2", 
+        hands="Beck. Bracers +2",
         legs="Assid. Pants +1",
         feet="Beck. Pigaches +2",
         neck="Null Loop",
@@ -543,7 +523,7 @@ sets.midcast['Dark Magic'] = set_combine(
     })
 
     -- Favor and engaged variants are intentionally explicit placeholders.
-       sets.idle.Avatar.Favor = set_combine(sets.idle.Avatar, {
+    sets.idle.Avatar.Favor = set_combine(sets.idle.Avatar, {
         head="Beckoner's Horn +2",
         body=gear.shomonjijoe,
         hands="Beck. Bracers +2",
@@ -561,7 +541,7 @@ sets.midcast['Dark Magic'] = set_combine(
         legs="Assid. Pants +1",
         feet="Beck. Pigaches +2",
         neck="Shulmanu Collar",
-        ear1="Enmerkar Earring",
+        ear1="Lugalbanda Earring",
         ear2="Beck. Earring +2",
         ring1="Evoker's Ring",
         ring2="C. Palug Ring",
@@ -572,9 +552,9 @@ sets.midcast['Dark Magic'] = set_combine(
     sets.idle.Avatar.Engaged['Cait Sith'] = set_combine(sets.idle.Avatar.Engaged, {hands="Lamassu Mitts +1",})
 
 
-  
+
     -- Avatar perpetuation / refresh
-  
+
     -- Dedicated avatar-out set. Prioritises Refresh while retaining enough
     -- perpetuation reduction to keep upkeep low: Assid. Pants +1 (-3),
     -- Beck. Pigaches +2 (-8), Evoker's Ring (-1), and Lucidity Sash (-2).
@@ -605,9 +585,9 @@ sets.midcast['Dark Magic'] = set_combine(
     sets.perp.Alexander = sets.midcast.Pet.BloodPactWard
     sets.perp.staff_and_grip = {}
 
-  
+
     -- Defense / movement / latent
-  
+
     sets.defense.PDT = sets.idle.PDT
     sets.defense.MDT = {
         main="Malignance Pole", sub="Willpower Grip",
@@ -616,11 +596,11 @@ sets.midcast['Dark Magic'] = set_combine(
         hands="Nyame Gauntlets", legs="Nyame Flanchard",
         feet="Nyame Sollerets",
         neck="Null Loop",
-        ear1="Alabaster Earring", 
+        ear1="Alabaster Earring",
         ear2="Odnowa Earring +1",
-        ring1="Murky Ring", 
+        ring1="Murky Ring",
         ring2="Inyanga Ring",
-        back="Archon Cape", 
+        back="Archon Cape",
         waist="Platinum Moogle Belt",
     }
     sets.defense.MEVA = {
@@ -643,17 +623,17 @@ sets.midcast['Dark Magic'] = set_combine(
     sets.NightIdle = {}
     sets.HPDown = {}
 
-  
+
     -- Buff / utility sets
-  
+
     sets.buff.Doom = set_combine(sets.buff.Doom or {}, {})
     sets.buff.Sleep = {}
     sets.buff.Sublimation = {waist="Embla Sash"}
     sets.buff.DTSublimation = {waist="Embla Sash"}
 
-  
+
     -- Custom mode placeholders expected by SMN.lua
-  
+
     sets.engaged = {}
     sets.element = sets.element or {}
     sets.element.Fire = {}

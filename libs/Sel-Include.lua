@@ -2160,12 +2160,12 @@ end
 -- Handle notifications of general state change.
 function state_change(stateField, newValue, oldValue)
     if stateField == 'Weapons' then
-		
-		if stateField == 'Weapons' and state.AutoLockstyle.value and newValue ~= oldValue then
+		if state.AutoLockstyle and state.AutoLockstyle.value and newValue ~= oldValue then
 			style_lock = true
 		end
-	
-		if newValue == 'None' or state.UnlockWeapons.value then
+
+		if newValue == 'None' or (state.UnlockWeapons and state.UnlockWeapons.value) then
+			-- Unlocked: midcast free to swap main/sub.
 			enable('main','sub','range','ammo')
 		elseif ((newValue:contains('DW') or newValue:contains('Dual')) and not can_dual_wield) or (newValue:contains('Proc') and state.SkipProcWeapons.value) then
 			local startindex = state.Weapons.index
@@ -2173,22 +2173,20 @@ function state_change(stateField, newValue, oldValue)
 				state.Weapons:cycle()
 				if startindex == state.Weapons.index then break end
 			end
-			
+
 			if state.Weapons.value == 'None' then
 				enable('main','sub','range','ammo')
-			elseif not state.ReEquip.value then
-				handle_weapons()
-			end
-		elseif sets.weapons[newValue] then
-			if not state.ReEquip.value then equip_weaponset(newValue) end
-		else
-			if not sets.weapons[newValue] then
-				add_to_chat(123,"sets.weapons."..newValue.." does not exist, resetting weapon state.")
-			end
-			state.Weapons:reset()
-			if sets.weapons[state.Weapons.value] and not state.ReEquip.value then
+			elseif not (state.ReEquip and state.ReEquip.value) then
 				equip_weaponset(state.Weapons.value)
 			end
+		elseif sets.weapons and sets.weapons[newValue] then
+			if not (state.ReEquip and state.ReEquip.value) then
+				equip_weaponset(newValue)
+			end
+		else
+			-- Missing set: warn and unlock — do NOT hard-reset Weapons (that was the annoying behavior).
+			add_to_chat(123, "sets.weapons."..tostring(newValue).." does not exist — slots left unlocked. Add the set in your gear file.")
+			enable('main','sub','range','ammo')
 		end
 	elseif stateField == 'Unlock Weapons' then
 		if newValue == true then
@@ -2196,6 +2194,10 @@ function state_change(stateField, newValue, oldValue)
 		else
 			equip_weaponset(state.Weapons.value)
 		end
+	-- RDM-style split weapon locks (MainWeapon / OffWeapon) — job handles equip via job_state_change.
+	elseif stateField == 'Main Weapon' or stateField == 'Off Weapon'
+		or stateField == 'MainWeapon' or stateField == 'OffWeapon' then
+		-- Intentionally no lib-side equip; job_state_change / lock_selected_weapons owns this.
 	elseif stateField == 'RngHelper' then
 		if newValue == true then
 			send_command('gs rh enable')

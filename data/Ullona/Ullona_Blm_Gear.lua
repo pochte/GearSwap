@@ -1,14 +1,20 @@
 -- CHANGELOG
+-- 2026-11-30: Weapon lock modes aligned with BLM.lua: None / Club / Staff.
+--             Club = Maxentius + Genmei Shield; Staff = Marin Staff +1 + Daduchos Grip.
+--             Fixed grip-on-1H pairings (Culminus only with 2H; shields with clubs/rods).
+--             Spaekona's Gloves +3 kept on Resistant nuke / MB / Mag Acc slots.
 -- 2026-11-19: Elite Royal Collar (San d'Oria citizen: Regen+3, DT-5%) now the neck in sets.idle / sets.idle.PDT (1 set(s)); replaces Null Loop there (Null Loop kept in all other sets).
 
--- Blm_Gear.lua
+-- Blm_Gear.lua / Ullona_Blm_Gear.lua
 
 function user_job_setup()
     -- Options: Override default values
     state.CastingMode:options('Normal','Resistant','OccultAcumen','MB','MB Resistant')
     state.OffenseMode:options('Normal')
     state.IdleMode:options('Normal','PDT','DTHippo')
-    state.Weapons:options('None','BurstWeapons','Khatvanga','Lathi')
+
+    -- Weapon lock is handled by state.WeaponLock in BLM.lua (not Sel's state.Weapons).
+    -- Do not call state.Weapons:options here — that causes Sel unknown field errors.
 
     -- Plain name on purpose: only one Taranus's Cape, so no augment matching needed.
     gear.nuke_jse_back = "Taranus's Cape"
@@ -21,12 +27,12 @@ function user_job_setup()
 
     -- Additional local binds — every keybind noted below for quick reference.
     -- Modifier key: ^ = Ctrl, ! = Alt, @ = Win, ~ = Shift
-    send_command('bind ^q gs c weapons Khatvanga;gs c set CastingMode OccultAcumen')  -- Ctrl + Q : Equip Khatvanga + set OccultAcumen casting mode
-    send_command('bind !q gs c weapons Default;gs c reset CastingMode;gs c reset DeathMode')  -- Alt + Q : Reset weapons + CastingMode/DeathMode
+    send_command('bind ^q gs c set WeaponLock Staff;gs c set CastingMode OccultAcumen')  -- Ctrl + Q : Staff lock + OccultAcumen
+    send_command('bind !q gs c set WeaponLock None;gs c reset CastingMode;gs c reset DeathMode')  -- Alt + Q : Unlock weapons + reset modes
     send_command('bind !r gs c set DeathMode Single;gs c set CastingMode MB')  -- Alt + R : One-shot Death + MB casting mode
     send_command('bind !\\\\ input /ja "Manawell" <me>')          -- Alt + \ : Manawell
     send_command('bind @f9 gs c cycle DeathMode')                 -- Win + F9 : Cycle DeathMode
-    send_command('bind @^` input /ja "Parsimony" <me>')           -- Win + Ctrl + ` : Parsimony
+    send_command('bind @` input /ja "Parsimony" <me>')            -- Win + ` : Parsimony
     send_command('bind !pause gs c toggle AutoSubMode')           -- Alt + Pause : Toggle AutoSubMode
     send_command('bind ^backspace input /ma "Stun" <t>')          -- Ctrl + Backspace : Stun
     send_command('bind !backspace input /ja "Enmity Douse" <t>')  -- Alt + Backspace : Enmity Douse
@@ -40,7 +46,6 @@ function user_job_setup()
     send_command('bind @f8 gs c toggle AutoNukeMode')             -- Win + F8 : Toggle AutoNukeMode
 end
 
--- Applies the lockstyle after the equipment model has loaded.
 -- Clear every bind this file sets so they don't linger after a job change/reload.
 function user_job_unload()
     send_command('unbind ^q')
@@ -48,7 +53,7 @@ function user_job_unload()
     send_command('unbind !r')
     send_command('unbind !\\\\')
     send_command('unbind @f9')
-    send_command('unbind @^`')
+    send_command('unbind @`')
     send_command('unbind !pause')
     send_command('unbind ^backspace')
     send_command('unbind !backspace')
@@ -67,14 +72,24 @@ function user_job_lockstyle()
 end
 
 function init_gear_sets()
-    sets.weapons                 = sets.weapons or {}
-    sets.weapons.Default         = sets.weapons.Default or {main="Marin Staff +1", sub="Daduchos Grip"}
-    sets.weapons.BurstWeapons    = {main="Bunzi Rod", sub="Ammurapi Shield"}
+    ----------------------------------------------------------------
+    -- Optional sets.weapons tables (lock logic lives in BLM.lua via WeaponLock).
+    -- Grips only with 2H (staff/pole). Shields only with 1H (club/rod).
+    ----------------------------------------------------------------
+    sets.weapons = sets.weapons or {}
+    sets.weapons.Club = {
+        main = "Maxentius",
+        sub  = "Genmei Shield",
+    }
+    sets.weapons.Staff = {
+        main = "Marin Staff +1",
+        sub  = "Daduchos Grip",
+    }
 
     -- Buff overlay sets
-    sets.buff                    = sets.buff or {}
-    sets.buff.Sublimation        = {waist="Embla Sash"}
-    sets.buff.DTSublimation      = {waist="Embla Sash"}
+    sets.buff = sets.buff or {}
+    sets.buff.Sublimation = {waist="Embla Sash"}
+    sets.buff.DTSublimation = {waist="Embla Sash"}
 
     -- Precast: Job Abilities
     sets.TreasureHunter = {
@@ -111,15 +126,6 @@ function init_gear_sets()
         waist="Embla Sash",
     }
 
-    sets.weapons.Club = {
-    main = "YourClub",      -- e.g. Maxentius / Bunzi's Rod
-    sub  = "YourShield",    -- grip is illegal on 1H — use a shield
-}
-
-sets.weapons.Staff = {
-    main = "YourStaff",     -- e.g. Mpaca's Staff / Marin Staff +1
-    sub  = "YourGrip",      -- grip only with 2H
-}
     sets.precast.FC['Enhancing Magic'] = set_combine(sets.precast.FC, {
         ear1="Magnetic Earring",
         waist="Embla Sash",
@@ -145,7 +151,7 @@ sets.weapons.Staff = {
     -- Cure precast: healing-focused FC set
     sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         main="Vadose Rod",
-        sub   = none,
+        sub="Sors Shield",
         ammo="Psilomene",
         head="Vanya Hood",
         body="Vrikodara Jupon",
@@ -211,7 +217,7 @@ sets.weapons.Staff = {
 
     sets.precast.Aquaveil = set_combine(sets.precast.FC['Enhancing Magic'], {
         main="Vadose Rod",
-        sub="Culminus",
+        sub="Sors Shield",          -- was Culminus (grip on 1H rod)
     })
 
     -- Midcast: Enhancing / Stoneskin / Bar-spells
@@ -245,7 +251,9 @@ sets.weapons.Staff = {
     })
 
     -- Midcast: Enfeebling Magic
+    -- Spaekona's Gloves +3: strong Mag Acc — good on Resistant / Elemental Enfeeble.
     sets.midcast['Enfeebling Magic'] = {
+        main="Mpaca's Staff",
         sub="Daduchos Grip",
         head="Mallquis Chapeau +2",
         body="Vanya Robe",
@@ -264,12 +272,14 @@ sets.weapons.Staff = {
     sets.midcast['Enfeebling Magic'].Resistant = set_combine(sets.midcast['Enfeebling Magic'], {
         main="Mpaca's Staff",
         body="Spaekona's Coat +3",
+        hands="Spaekona's Gloves +3",
         waist="Null Belt"
     })
 
     sets.midcast.ElementalEnfeeble = set_combine(sets.midcast['Enfeebling Magic'], {
         back="Taranus's Cape",
         body="Spaekona's Coat +3",
+        hands="Spaekona's Gloves +3",
         legs="Archmage's Tonban +3",
         feet="Archmage's Sabots +3"
     })
@@ -282,6 +292,7 @@ sets.weapons.Staff = {
 
     -- Midcast: Dark Magic
     sets.midcast['Dark Magic'] = {
+        main="Mpaca's Staff",
         sub="Daduchos Grip",
         head="Mallquis Chapeau +2",
         body="Wicce Coat +3",
@@ -328,12 +339,13 @@ sets.weapons.Staff = {
         waist="Hachirin-no-Obi",
     }
 
+    -- Spaekona's Gloves +3: Mag Acc / INT — correct on Resistant.
     sets.midcast['Elemental Magic'].Resistant = set_combine(sets.midcast['Elemental Magic'], {
         main="Marin Staff +1",
         sub="Daduchos Grip",
         neck="Incanter's Torque",
         feet="Medium's Sabots",
-        hands="Spaekona's Gloves +2"
+        hands="Spaekona's Gloves +3"
     })
 
     sets.midcast['Elemental Magic'].HighTierNuke = set_combine(sets.midcast['Elemental Magic'], {})
@@ -369,7 +381,10 @@ sets.weapons.Staff = {
         back="Taranus's Cape"
     })
 
-    sets.ResistantMagicBurst = set_combine(sets.MagicBurst, {})
+    -- Spaekona's Gloves +3 on Resistant MB for Mag Acc when burst needs to land.
+    sets.ResistantMagicBurst = set_combine(sets.MagicBurst, {
+        hands="Spaekona's Gloves +3"
+    })
 
     -- Idle
     sets.idle = {
@@ -431,7 +446,7 @@ sets.weapons.Staff = {
         ear1="Alabaster Earring",
         ear2="Odnowa Earring +1",
         body="Mallquis Saio +2",
-        hands="Wicce Gloves +3",
+        hands="Wicce Gloves +3",   -- MDT wants DT/MEVA more than Spaekona Mag Acc
         ring1="Murky Ring",
         ring2="Archon Ring",
         back="Null Shawl",
@@ -442,7 +457,7 @@ sets.weapons.Staff = {
 
     sets.defense.MEVA = {
         main="Daybreak",
-        sub="Culminus",
+        sub="Genmei Shield",       -- was Culminus (grip on 1H club)
         ammo="Crepuscular Pebble",
         head="Agwu's Cap",
         neck="Null Loop",
