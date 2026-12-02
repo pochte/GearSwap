@@ -1,20 +1,24 @@
 -- BLM.lua — Changelog
+-- 2026-12-01: Weapon lock moved off custom state.WeaponLock onto RDM-style
+--             state.MainWeapon / state.OffWeapon (same states the global binds
+--             and Sel-Display already know about). Alt+F7 / Ctrl+F7 now work.
 -- 2026-11-30b: Replaced state.Weapons with custom state.WeaponLock to avoid
 --              Sel's built-in Weapons handler (unknown field / no hard lock).
 --              Same enable → equip → disable pattern as RDM.
 -- 2026-11-30: Weapon lock rewritten to RDM-style enable/equip/disable.
 -- 2026-11-29: Weapon lock modes: None (Unlocked), Club, Staff.
 
--- Real item names for each lock mode (single-word tokens).
-weapon_mode_items = {
-    Club = {
-        main = "Maxentius",
-        sub  = "Genmei Shield",
-    },
-    Staff = {
-        main = "Marin Staff +1",
-        sub  = "Daduchos Grip",
-    },
+-- Weapon-mode option values must stay single-word (spaces/apostrophes break the console
+-- status bar display) -- real item names are looked up from the short token instead.
+main_weapon_items = {
+    Maxentius = "Maxentius",
+    MarinStaff = "Marin Staff +1",
+}
+off_weapon_items = {
+    GenmeiShield = "Genmei Shield",
+	sub="Ammurapi Shield",
+    DaduchosGrip = "Daduchos Grip",
+	
 }
 
 function get_sets()
@@ -22,6 +26,10 @@ function get_sets()
 end
 
 function job_setup()
+	-- Construct custom weapon states BEFORE init_job_states().
+	state.MainWeapon = M{['description']='Main Weapon'}
+	state.OffWeapon = M{['description']='Off Weapon'}
+
 	state.Buff['Mana Wall'] = buffactive['Mana Wall'] or false
 	state.Buff['Manafont'] = buffactive['Manafont'] or false
 	state.Buff['Manawell'] = buffactive['Manawell'] or false
@@ -37,20 +45,12 @@ function job_setup()
 	state.DeathMode = M{['description'] = 'Death Mode', 'Off', 'Single', 'Lock'}
 	state.AutoManawell = M(true, 'Auto Manawell Mode')
 
-	-- Custom lock state — do NOT use Sel's state.Weapons (its internal handler
-	-- expects different set names and throws "unknown field" with Club/Staff).
-	--   None  = unlocked — midcast free to swap main/sub
-	--   Club  = lock Maxentius + Genmei Shield
-	--   Staff = lock Marin Staff +1 + Daduchos Grip
-	-- Cycle: //gs c cycle WeaponLock
-	state.WeaponLock = M{['description'] = 'Weapon Lock', 'None', 'Club', 'Staff'}
-
 	autows = 'Myrkr'
 	autofood = 'Pear Crepe'
 
 	init_job_states(
 		{"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoManawell","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},
-		{"AutoBuffMode","WeaponLock","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode"}
+		{"AutoBuffMode","MainWeapon","OffWeapon","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode"}
 	)
 end
 
@@ -61,24 +61,35 @@ end
 function lock_selected_weapons()
     enable('main', 'sub')
 
-    if state.WeaponLock.value == 'None' then
-        return
+    if state.MainWeapon.value ~= 'None' then
+        local main_weapon = main_weapon_items[state.MainWeapon.value]
+        if main_weapon then
+            equip({main = main_weapon})
+        end
     end
 
-    local weapons = weapon_mode_items[state.WeaponLock.value]
-    if not weapons then
-        return
+    if state.OffWeapon.value ~= 'None' then
+        local off_weapon = off_weapon_items[state.OffWeapon.value]
+        if off_weapon then
+            equip({sub = off_weapon})
+        end
     end
 
-    equip(weapons)
-    disable('main')
-    disable('sub')
+    -- Lock only slots that have a selection; None leaves the slot free.
+    if state.MainWeapon.value ~= 'None' then
+        disable('main')
+    end
+    if state.OffWeapon.value ~= 'None' then
+        disable('sub')
+    end
 end
 
 function job_state_change(stateField, newValue, oldValue)
-    -- Sel may pass description ("Weapon Lock") or key ("WeaponLock")
-    if stateField == 'Weapon Lock' or stateField == 'WeaponLock' then
-        enable('main', 'sub')
+    if stateField == 'Main Weapon' or stateField == 'MainWeapon' then
+        enable('main')
+        send_command('wait 0.2; gs c lockselectedweapons')
+    elseif stateField == 'Off Weapon' or stateField == 'OffWeapon' then
+        enable('sub')
         send_command('wait 0.2; gs c lockselectedweapons')
     end
 end
@@ -218,10 +229,16 @@ function job_get_spell_map(spell,default_spell_map)
 end
 
 function job_customize_idle_set(idleSet)
-    if state.WeaponLock.value ~= 'None' then
-        local weapons = weapon_mode_items[state.WeaponLock.value]
-        if weapons then
-            idleSet = set_combine(idleSet, weapons)
+    if state.MainWeapon.value ~= 'None' then
+        local weapon = main_weapon_items[state.MainWeapon.value]
+        if weapon then
+            idleSet = set_combine(idleSet, {main = weapon})
+        end
+    end
+    if state.OffWeapon.value ~= 'None' then
+        local weapon = off_weapon_items[state.OffWeapon.value]
+        if weapon then
+            idleSet = set_combine(idleSet, {sub = weapon})
         end
     end
 
@@ -237,7 +254,7 @@ function job_customize_idle_set(idleSet)
 			if sets.latent_refresh then
 				idleSet = set_combine(idleSet, sets.latent_refresh)
 			end
-			if state.WeaponLock.value == 'None' and idleSet.main then
+			if state.MainWeapon.value == 'None' and idleSet.main then
 				local main_table = get_item_table(idleSet.main)
 				if main_table and main_table.skill == 12 and sets.latent_refresh_grip then
 					idleSet = set_combine(idleSet, sets.latent_refresh_grip)
@@ -258,10 +275,16 @@ function job_customize_idle_set(idleSet)
 end
 
 function job_customize_melee_set(meleeSet)
-    if state.WeaponLock.value ~= 'None' then
-        local weapons = weapon_mode_items[state.WeaponLock.value]
-        if weapons then
-            meleeSet = set_combine(meleeSet, weapons)
+    if state.MainWeapon.value ~= 'None' then
+        local weapon = main_weapon_items[state.MainWeapon.value]
+        if weapon then
+            meleeSet = set_combine(meleeSet, {main = weapon})
+        end
+    end
+    if state.OffWeapon.value ~= 'None' then
+        local weapon = off_weapon_items[state.OffWeapon.value]
+        if weapon then
+            meleeSet = set_combine(meleeSet, {sub = weapon})
         end
     end
     if state.Buff['Mana Wall'] then

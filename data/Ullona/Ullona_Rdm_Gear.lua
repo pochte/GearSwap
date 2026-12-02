@@ -26,7 +26,7 @@ function user_job_setup()
     state.ResistDefenseMode:options('MEVA')
 
     state.MainWeapon:options('None','Naegling','Maxentius','Tauret')
-    state.OffWeapon:options('None','Culminus','SacroBulwark','ArchdukeShield','DemersalDegen','Machaera','GletisKnife','Daybreak')
+    state.OffWeapon:options('None','Culminus','SacroBulwark', 'AmmurapiShield','ArchdukeShield','DemersalDegen','Machaera','GletisKnife','Daybreak')
 
     -- Macro Book
     set_macro_page(1, 3)

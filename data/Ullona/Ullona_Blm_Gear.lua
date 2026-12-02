@@ -1,4 +1,5 @@
 -- CHANGELOG
+-- 2026-12-01: Weapon lock now uses MainWeapon/OffWeapon states (options set in user_job_setup).
 -- 2026-11-30: Weapon lock modes aligned with BLM.lua: None / Club / Staff.
 --             Club = Maxentius + Genmei Shield; Staff = Marin Staff +1 + Daduchos Grip.
 --             Fixed grip-on-1H pairings (Culminus only with 2H; shields with clubs/rods).
@@ -13,8 +14,10 @@ function user_job_setup()
     state.OffenseMode:options('Normal')
     state.IdleMode:options('Normal','PDT','DTHippo')
 
-    -- Weapon lock is handled by state.WeaponLock in BLM.lua (not Sel's state.Weapons).
-    -- Do not call state.Weapons:options here — that causes Sel unknown field errors.
+    -- Weapon lock: state.MainWeapon / state.OffWeapon (constructed in BLM.lua job_setup).
+    -- Alt+F7 cycles OffWeapon, Ctrl+F7 cycles MainWeapon, Ctrl+R resets both to None.
+    state.MainWeapon:options('None','Maxentius','MarinStaff')
+    state.OffWeapon:options('None','GenmeiShield','AmmurapiShield','DaduchosGrip')
 
     -- Plain name on purpose: only one Taranus's Cape, so no augment matching needed.
     gear.nuke_jse_back = "Taranus's Cape"
@@ -71,7 +74,7 @@ end
 
 function init_gear_sets()
     ----------------------------------------------------------------
-    -- Optional sets.weapons tables (lock logic lives in BLM.lua via WeaponLock).
+    -- Optional sets.weapons tables (lock logic lives in BLM.lua via MainWeapon/OffWeapon).
     -- Grips only with 2H (staff/pole). Shields only with 1H (club/rod).
     ----------------------------------------------------------------
     sets.weapons = sets.weapons or {}

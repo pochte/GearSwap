@@ -12,9 +12,10 @@ off_weapon_items = {
     Machaera = "Machaera",
     GletisKnife = "Gleti's Knife",
     Daybreak = "Daybreak",
+    sub="Ammurapi Shield",
     Culminus = "Culminus",
     SacroBulwark = "Sacro Bulwark",
-    ArchdukeShield = "Archduke's Shield"
+    ArchdukeShield = "Archduke's Shield",
 }
 -- Initialization function for this job file.
 function get_sets()
