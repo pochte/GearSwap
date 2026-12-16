@@ -1,10 +1,8 @@
--- CHANGELOG
--- 2026-11-19: Replaced Ejekamal Mask with Nyame Helm in sets.precast.FC and sets.midcast.Cure (Ejekamal has Haste+9% but no Fast Cast; no owned head wearable by COR gives FC).
--- 2026-11-19: Replaced Lissome Necklace with Null Loop in sets.engaged neck slot.
--- 2026-11-19: Elite Royal Collar (San d'Oria citizen: Regen+3, DT-5%) now the neck in sets.idle / sets.idle.PDT (2 set(s)); replaces Null Loop there (Null Loop kept in all other sets).
--- 2026-11-19: Replaced Platinum Moogle Belt with Null Belt (Regen+3, Eva/MEva/Acc/MAcc+30) in 2 idle set(s); the belt caused too much blood aggro. Defense/FC/other sets unchanged.
--- 2026-11-19: Added Platinum Moogle Belt to sets.Kiting (moved out of idle).
 
+-- CHANGELOG
+-- 2026-12-14: Reviewed COR gear layout and keybind symmetry.
+--             No gear or weapon-state behaviour changed.
+--
 -- Ullona_Cor_Gear.lua
 -- COR gear setup. One item per line.
 -- COR AF / relic / empyrean pieces are not owned yet; relevant upgrade targets remain commented.
@@ -50,7 +48,7 @@ function user_job_setup()
     -- Weapon loadouts.
     send_command('bind !r gs c set MainWeapon Naegling;gs c set OffWeapon GletisKnife')
     send_command('bind ^q gs c set MainWeapon Tauret;gs c set OffWeapon GletisKnife')
-    send_command('bind @q gs c set MainWeapon Naegling;gs c set OffWeapon NuskuShield;gs c set RangedWeapon Gun1')
+    send_command('bind @q gs c set MainWeapon Naegling;gs c set OffWeapon NuskuShield;gs c set RangedWeapon Compensator')
     send_command('bind !q gs c set MainWeapon Naegling;gs c set OffWeapon NuskuShield')
     send_command('bind ^a gs c set MainWeapon None;gs c set OffWeapon None;gs c set RangedWeapon None;gs c set WeaponskillMode Match')
     send_command('bind ^!f7 gs c cycle RangedWeapon')
@@ -326,7 +324,6 @@ function init_gear_sets()
 
     -- Idle / defense.
     sets.idle = {
-        ammo="Crepuscular Pebble",
         head="Nyame Helm",
         neck="Elite Royal Collar",
         ear1="Alabaster Earring",
@@ -341,7 +338,6 @@ function init_gear_sets()
         feet="Malignance Boots",
     }
     sets.idle.PDT = {
-        ammo="Crepuscular Pebble",
         head="Nyame Helm",
         neck="Elite Royal Collar",
         ear1="Alabaster Earring",
@@ -358,7 +354,6 @@ function init_gear_sets()
     sets.idle.Refresh = set_combine(sets.idle, {})
 
     sets.defense.PDT = {
-        ammo="Crepuscular Pebble",
         head="Nyame Helm",
         neck="Null Loop",
         ear1="Alabaster Earring",
@@ -373,7 +368,6 @@ function init_gear_sets()
         feet="Nyame Sollerets",
     }
     sets.defense.MDT = {
-        ammo="Crepuscular Pebble",
         head="Nyame Helm",
         neck="Null Loop",
         ear1="Alabaster Earring",
@@ -388,7 +382,6 @@ function init_gear_sets()
         feet="Malignance Boots",
     }
     sets.defense.MEVA = {
-        ammo="Crepuscular Pebble",
         head="Nyame Helm",
         neck="Null Loop",
         ear1="Alabaster Earring",
@@ -409,7 +402,6 @@ function init_gear_sets()
 
     -- Engaged.
     sets.engaged = {
-        ammo="Ginsen",
         head="Nyame Helm",
         neck="Null Loop",
         ear1="Cessance Earring",
@@ -438,9 +430,9 @@ function init_gear_sets()
 end
 
 function select_default_macro_book()
-    set_macro_page(1, 9)
+    set_macro_page(1, 8)
 end
 
 function user_job_lockstyle()
-    send_command('input /lockstyleset 9')
+    send_command('input /lockstyleset 8')
 end

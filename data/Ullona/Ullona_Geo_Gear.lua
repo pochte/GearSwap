@@ -1,17 +1,33 @@
--- CHANGELOG
--- 2026-11-23: Rebuilt GEO casting/pet priorities: Lifestream for Geomancy/Indi casts;
---             Nantosuelta's for Luopan idle/survival; assumed Azimuth Gloves/Tights +3.
---             Geomancy casting now uses Idris + Dunna and the available skill pieces.
---             Azimuth Tights +3 added to Dark Magic and Magic Burst; Gloves +3 to Enfeebling.
--- 2026-11-19: Replaced Lissome Necklace with Null Loop in sets.engaged neck slot.
--- 2026-11-19: Elite Royal Collar (San d'Oria citizen: Regen+3, DT-5%) now the neck in sets.idle / sets.idle.PDT (1 set(s)); replaces Null Loop there (Null Loop kept in all other sets).
--- 2026-11-19: Replaced Platinum Moogle Belt with Null Belt (Regen+3, Eva/MEva/Acc/MAcc+30) in 3 idle set(s); the belt caused too much blood aggro. Defense/FC/other sets unchanged.
-
 -- Ullona_Geo_Gear.lua
 -- GEO gear setup.
--- AF (Geomancy/Geo.), Relic (Bagua) and Empyrean (Azimuth) pieces are tagged.
 
--- gs c castws fires the WS for the selected MainWeapon (handled by smart-ws.lua).
+Me = Me or {}
+Me.GEO = Me.GEO or {}
+
+Me.GEO.AF = {
+    head = "Geomancy Galero +1",
+    body = "Geomancy Tunic +3",
+    hands = "Geo. Mitaines +4",
+    legs = "Geomancy Pants +3",
+    feet = "Geomancy Sandals +4",
+}
+
+Me.GEO.Rel = {
+    head = "Bagua Galero",
+    body = "Bagua Tunic",
+    hands = "Bagua Mitaines +3",
+    legs = "Bagua Pants +3",
+    feet = "Bagua Sandals +3",
+}
+
+Me.GEO.Emp = {
+    head = "Azimuth Hood +3",
+    body = "Azimuth Coat +3",
+    hands = "Azimuth Gloves +3",
+    legs = "Azimuth Tights +3",
+    feet = "Azimuth Gaiters +3",
+}
+
 ws_by_main_weapon = {
     Idris = 'Exudation',
     Maxentius = 'Black Halo',
@@ -20,50 +36,41 @@ ws_by_main_weapon_default = 'Exudation'
 include('smart-ws.lua')
 
 function user_job_setup()
-    -- Modes
-    state.OffenseMode:options('Normal', 'None') -- Normal first: engaged set is used when engaged
-    state.CastingMode:options('Normal', 'Resistant','MB', 'MB Resistant')
+    state.OffenseMode:options('Normal', 'None')
+    state.CastingMode:options('Normal', 'Resistant', 'MB', 'MB Resistant')
     state.IdleMode:options('Normal', 'PDT')
     state.PhysicalDefenseMode:options('PDT', 'NukeLock', 'GeoLock', 'PetPDT')
     state.MagicalDefenseMode:options('MDT', 'NukeLock')
     state.ResistDefenseMode:options('MEVA')
-    -- Main-hand lock: Ctrl+F7 cycles. Geomancy casts temporarily unlock it (see GEO.lua).
+
     state.MainWeapon:options('None', 'Idris', 'Maxentius')
-    -- Sub-hand lock: Alt+F7 cycles. GEO is never /NIN so no dual wield.
     state.OffWeapon:options('None', 'GenmeiShield', 'AmmurapiShield', 'Culminus')
-    -- AutoGeo defaults
+
     autoindi = "Fury"
     autogeo = "Frailty"
 
-    -- AutoGeo profiles
     autoindimelee = "Fury"
     autogeomelee = "Frailty"
     autoindimage = "Focus"
     autogeomage = "Languor"
 
-    -- Auto-Entrust
     autoentrustee = "<st>"
     autoentrust = "Haste"
 
-    -- Indi duration
     indi_duration = 290
 
-    -- Keybinds
-    -- ^ = Ctrl, ! = Alt, @ = Win, ~ = Shift
-        send_command('bind !` gs c cycle CastingMode')
-    send_command('bind !f12 gs c toggle PetHPMode') -- Alt+F12: Pet HP mode
-    send_command('bind @f10 gs c smartna')          -- Win+F10: SmartNa
+    send_command('bind !` gs c cycle CastingMode')
+    send_command('bind !f12 gs c toggle PetHPMode')
+    send_command('bind @f10 gs c smartna')
     send_command('bind ^backspace input /ja "Entrust" <me>')
     send_command('bind !backspace input /ja "Life Cycle" <me>')
     send_command('bind @backspace input /ma "Sleep II" <t>')
     send_command('bind ^delete input /ma "Aspir III" <t>')
     send_command('bind @delete input /ma "Sleep" <t>')
 
-    -- Dunna forever: no ammo, no other range items, slots locked.
     equip({range="Dunna", ammo="empty"})
     disable('range', 'ammo')
 
-    -- Apply the default main-hand lock once everything has loaded.
     send_command('wait 3; gs c lockselectedweapons')
 
     set_macro_page(1, 4)
@@ -84,46 +91,44 @@ function user_job_lockstyle()
 end
 
 function init_gear_sets()
-    -- Precast: Job Abilities
     sets.precast.JA = {
-        Bolster = {body="Bagua Tunic"},
+        Bolster = {body=Me.GEO.Rel.body},
         ['Life Cycle'] = {
-            body="Geomancy Tunic +3",-- AF
+            body=Me.GEO.AF.body,
             back="Nantosuelta's Cape",
         },
-        ['Radial Arcana'] = {feet="Bagua Sandals +3"}, -- Relic
-        ['Mending Halation'] = {legs="Bagua Pants +3"}, -- Relic
-        ['Cardinal Chant'] = {head="Geomancy Galero +1"}, -- AF
+        ['Radial Arcana'] = {feet=Me.GEO.Rel.feet},
+        ['Mending Halation'] = {legs=Me.GEO.Rel.legs},
+        ['Cardinal Chant'] = {head=Me.GEO.AF.head},
         ['Full Circle'] = {
-            head="Azimuth Hood +3", -- Empy
-            hands="Bagua Mitaines +3", -- Relic
+            head=Me.GEO.Emp.head,
+            hands=Me.GEO.Rel.hands,
         },
         ['Curative Recantation'] = {
-            hands="Bagua Mitaines +3", -- Relic
+            hands=Me.GEO.Rel.hands,
         },
     }
 
     sets.buff.Entrust = {}
     sets.buff['Blaze of Glory'] = {
-        head="Bagua Galero", -- Relic
+        head=Me.GEO.Rel.head,
         main="Idris",
     }
 
-    -- Fast Cast
     sets.precast.FC = {
         main="Cath Palug Hammer",
         sub="Culminus",
         head="Nahtirah Hat",
         body="Agwu's Robe",
         hands="Agwu's Gages",
-        legs="Geomancy Pants +3",
+        legs=Me.GEO.AF.legs,
         feet="Regal Pumps",
         neck="Voltsurge Torque",
         ear1="Loquacious Earring",
         ear2="Malignance Earring",
         ring1="Naji's Loop",
         ring2="Kishar Ring",
-        back="Null Shawl", -- Lifestream reserved for Geomancy/Indi midcast
+        back="Null Shawl",
         waist="Embla Sash",
     }
 
@@ -133,25 +138,25 @@ function init_gear_sets()
     })
 
     sets.precast.FC['Elemental Magic'] = set_combine(sets.precast.FC, {
-        hands="Bagua Mitaines +3",
+        hands=Me.GEO.Rel.hands,
         neck="Baetyl Pendant",
         ring1="Mallquis Ring",
     })
 
-sets.precast.FC.Cure = set_combine(sets.precast.FC, {
-    main="Daybreak",
-    sub="Sors Shield",
-    head="Vanya Hood",
-    body="Vanya Robe",
-    hands="Bokwus Gloves",
-    feet="Vanya Clogs",
-    ear1="Malignance Earring",
-    ear2="Mendicant's Earring",
-    ring1="Lebeche Ring",
-    ring2="Janniston Ring",
-    legs="Ayanmo Cosciales +2",
-    back="Pahtli Cape"
-})
+    sets.precast.FC.Cure = set_combine(sets.precast.FC, {
+        main="Daybreak",
+        sub="Sors Shield",
+        head="Vanya Hood",
+        body="Vanya Robe",
+        hands="Bokwus Gloves",
+        feet="Vanya Clogs",
+        ear1="Malignance Earring",
+        ear2="Mendicant's Earring",
+        ring1="Lebeche Ring",
+        ring2="Janniston Ring",
+        legs="Ayanmo Cosciales +2",
+        back="Pahtli Cape",
+    })
 
     sets.precast['Healing Magic'] = set_combine(sets.precast.FC, {
         main="Daybreak",
@@ -177,14 +182,14 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         sub="Ammurapi Shield",
         head="Nahtirah Hat",
         body="Jhakri Robe +2",
-        legs="Geomancy Pants +3",
-        hands="Geo. Mitaines +4",
-        feet="Geomancy Sandals +3",
+        legs=Me.GEO.AF.legs,
+        hands=Me.GEO.AF.hands,
+        feet=Me.GEO.AF.feet,
         ear1="Magnetic Earring",
         ear2="Gifted Earring",
-        ring1="Murky Ring",
-        ring2="Lebeche Ring",
-        back="Null Shawl", -- Lifestream reserved for Geomancy/Indi midcast
+        ring1="Lebeche Ring",
+        ring2={name="Murky Ring", bag="wardrobe"},
+        back="Null Shawl",
         waist="Embla Sash",
     })
 
@@ -210,15 +215,12 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         sub="Culminus",
     })
 
-    -- Weaponskills
-    -- Same physical WS set as RDM (Nyame assumed Path B), swapping out what GEO
-    -- can't wear: Atrophy Gloves +4 -> Nyame Gauntlets, Sucellos's Cape -> Null Shawl.
     sets.precast.WS = {
-        head="Nyame Helm", -- Path B
+        head="Nyame Helm",
         body="Egbesu Frock",
-        hands="Nyame Gauntlets", -- Path B
-        legs="Nyame Flanchard", -- Path B
-        feet="Nyame Sollerets", -- Path B
+        hands="Nyame Gauntlets",
+        legs="Nyame Flanchard",
+        feet="Nyame Sollerets",
         neck="Fotia Gorget",
         ear1="Crepuscular Earring",
         ear2="Ishvara Earring",
@@ -232,12 +234,10 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         ear1="Moonshade Earring",
     })
 
-    -- Exudation: physical Club WS (50% INT / 50% MND), Idris only.
     sets.precast.WS['Exudation'] = set_combine(sets.precast.WS, {
         ear1="Moonshade Earring",
     })
 
-    -- Flash Nova is magical: keeps the old magic-leaning WS base.
     sets.precast.WS['Flash Nova'] = {
         head="Jhakri Coronal +2",
         neck="Baetyl Pendant",
@@ -253,40 +253,32 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         feet="Jhakri Pigaches +2",
     }
 
-    -- Midcast
     sets.midcast.FastRecast = {}
 
-    -- Geomancy potency / skill casting.
-    -- Lifestream is reserved for actual Geo-/Indi- casts. Assumed augment target:
-    -- Geomancy Skill +10 (and Indi duration if the roll also has it).
-    -- Dunna remains locked in the range slot by user_job_setup().
     sets.midcast.Geomancy = {
         main="Idris",
         sub="Genmei Shield",
-        head="Azimuth Hood +3",
+        head=Me.GEO.Emp.head,
         neck="Incanter's Torque",
         ear1="Gifted Earring",
-        ear2="Azimuth Earring +1",
-        body="Bagua Tunic",
-        hands="Geo. Mitaines +4",
-        ring1="Murky Ring",
-        ring2="Vertigo Ring",
+        ear2={name="Azimuth Earring +1", priority=2},
+        body=Me.GEO.Rel.body,
+        hands=Me.GEO.AF.hands,
+        ring1="Vertigo Ring",
+        ring2="Murky Ring",
         back="Lifestream Cape",
         waist="Null Belt",
-        legs="Bagua Pants +3",
-        feet="Azimuth Gaiters +3",
+        legs=Me.GEO.Rel.legs,
+        feet=Me.GEO.Emp.feet,
     }
 
-    -- Indi gets the same skill/potency core, plus the duration pieces.
-    -- Idris is retained instead of Solstice: potency takes priority over +15s.
     sets.midcast.Geomancy.Indi = set_combine(sets.midcast.Geomancy, {
         main="Idris",
         back="Lifestream Cape",
-        legs="Bagua Pants +3",
-        feet="Azimuth Gaiters +3",
+        legs=Me.GEO.Rel.legs,
+        feet=Me.GEO.Emp.feet,
     })
 
-    -- Healing Magic
     sets.midcast['Healing Magic'] = {
         main="Daybreak",
         sub="Sors Shield",
@@ -316,7 +308,7 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         ring2="Lebeche Ring",
         back="Twilight Cape",
         waist="Hachirin-no-Obi",
-        legs="Geomancy Pants +3",
+        legs=Me.GEO.AF.legs,
         feet="Vanya Clogs",
     }
 
@@ -345,30 +337,29 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         sub="Sors Shield",
     })
 
-    -- Elemental Magic
     sets.midcast['Elemental Magic'] = {
         main="Marin Staff +1",
         sub="Daduchos Grip",
-        head="Azimuth Hood +3",
-        body="Azimuth Coat +3",
-        hands="Azimuth Gloves +3",
+        head=Me.GEO.Emp.head,
+        body=Me.GEO.Emp.body,
+        hands=Me.GEO.Emp.hands,
         neck="Baetyl Pendant",
         ear1="Malignance Earring",
         ear2="Hecate's Earring",
         ring1="Jhakri Ring",
         ring2="Freke Ring",
-        back="Null Shawl", -- Nantosuelta's Cape is reserved for Luopan survival
+        back="Null Shawl",
         waist="Hachirin-no-Obi",
-        legs="Azimuth Tights +3",
-        feet="Azimuth Gaiters +3",
+        legs=Me.GEO.Emp.legs,
+        feet=Me.GEO.Emp.feet,
     }
 
     sets.midcast['Elemental Magic'].Resistant = {
         main="Mpaca's Staff",
         sub="Daduchos Grip",
-        head="Azimuth Hood +3",
-        body="Azimuth Coat +3",
-        hands="Azimuth Gloves +3",
+        head=Me.GEO.Emp.head,
+        body=Me.GEO.Emp.body,
+        hands=Me.GEO.Emp.hands,
         neck="Incanter's Torque",
         ear1="Gwati Earring",
         ear2="Malignance Earring",
@@ -376,37 +367,35 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         ring2="Freke Ring",
         waist="Null Belt",
         back="Null Shawl",
-        legs="Azimuth Tights +3",
-        feet="Azimuth Gaiters +3",
+        legs=Me.GEO.Emp.legs,
+        feet=Me.GEO.Emp.feet,
     }
 
-    -- Keep these variants available for the GEO.lua casting-mode logic.
     sets.midcast['Elemental Magic'].Fodder = sets.midcast['Elemental Magic']
     sets.midcast['Elemental Magic'].Proc = sets.midcast['Elemental Magic']
     sets.midcast['Elemental Magic'].HighTierNuke = sets.midcast['Elemental Magic']
     sets.midcast['Elemental Magic'].HighTierNuke.Resistant = sets.midcast['Elemental Magic'].Resistant
     sets.midcast['Elemental Magic'].HighTierNuke.Fodder = sets.midcast['Elemental Magic']
 
-    -- Dark Magic
     sets.midcast['Dark Magic'] = {
         main="Bunzi's Rod",
         sub="Ammurapi Shield",
         head="Mallquis Chapeau +2",
-        body="Azimuth Coat +3",
-        hands="Azimuth Gloves +3",
-        legs="Azimuth Tights +3",
-        feet="Azimuth Gaiters +3",
+        body=Me.GEO.Emp.body,
+        hands=Me.GEO.Emp.hands,
+        legs=Me.GEO.Emp.legs,
+        feet=Me.GEO.Emp.feet,
         neck="Erra Pendant",
         ear1="Alabaster Earring",
         ear2="Malignance Earring",
         ring1="Mallquis Ring",
         ring2="Evanescence Ring",
-        back="Null Shawl", -- Nantosuelta's Cape is reserved for Luopan survival
+        back="Null Shawl",
         waist="Eschan Stone",
     }
 
     sets.midcast.Drain = set_combine(sets.midcast['Dark Magic'], {
-        head="Bagua Galero",
+        head=Me.GEO.Rel.head,
         waist="Fucho-no-Obi",
         feet="Agwu's Pigaches",
     })
@@ -429,21 +418,20 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.midcast.Stun.Resistant = sets.midcast.Stun
     sets.midcast.Impact = sets.precast.FC.Impact
 
-    -- Enfeebling Magic
     sets.midcast['Enfeebling Magic'] = {
         main="Mpaca's Staff",
         sub="Daduchos Grip",
         head="Mallquis Chapeau +2",
         body="Vanya Robe",
-        hands="Azimuth Gloves +3",
+        hands=Me.GEO.Emp.hands,
         legs="Jhakri Slops +2",
-        feet="Bagua Sandals +3",
+        feet=Me.GEO.Rel.feet,
         neck="Null Loop",
         ear1="Crepuscular Earring",
         ear2="Malignance Earring",
         ring1="Mallquis Ring",
         ring2="Kishar Ring",
-        back="Null Shawl", -- Nantosuelta's Cape is reserved for Luopan survival
+        back="Null Shawl",
         waist="Null Belt",
     }
 
@@ -464,7 +452,6 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         sub="Culminus",
     })
 
-    -- Treasure Hunter
     sets.TreasureHunter = {
         waist="Chaac Belt",
     }
@@ -474,25 +461,23 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.midcast.Bio = sets.midcast.Dia
     sets.midcast['Bio II'] = sets.midcast.Dia
 
-    -- Divine Magic
     sets.midcast['Divine Magic'] = set_combine(sets.midcast['Elemental Magic'], {
         body="Vanya Robe",
         feet="Medium's Sabots",
     })
 
-    -- Enhancing Magic
     sets.midcast['Enhancing Magic'] = {
         main="Daybreak",
         sub="Ammurapi Shield",
-        head="Geomancy Galero +1",
+        head=Me.GEO.AF.head,
         body="Mallquis Saio +2",
-        legs="Geomancy Pants +3",
-        hands="Geo. Mitaines +4",
-        feet="Geomancy Sandals +3",
+        legs=Me.GEO.AF.legs,
+        hands=Me.GEO.AF.hands,
+        feet=Me.GEO.AF.feet,
         ear1="Magnetic Earring",
         ear2="Andoaa Earring",
-        ring1="Murky Ring",
-        ring2="Vertigo Ring",
+        ring1="Vertigo Ring",
+        ring2="Murky Ring",
         waist="Siegel Sash",
     }
 
@@ -521,7 +506,7 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     })
 
     sets.midcast.Protect = set_combine(sets.midcast['Enhancing Magic'], {
-        ring2="Sheltered Ring", -- Not owned yet
+        ring2="Sheltered Ring",
         ear1="Gifted Earring",
         ear2="Malignance Earring",
         waist="Embla Sash",
@@ -531,7 +516,6 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.midcast.Shell = sets.midcast.Protect
     sets.midcast.Shellra = sets.midcast.Protect
 
-    -- Idle, resting and pet sets
     sets.resting = {
         main="Chatoyant Staff",
         sub="Oneiros Grip",
@@ -539,10 +523,10 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         neck="Null Loop",
         ear1="Gifted Earring",
         ear2="Odnowa Earring +1",
-        body="Geomancy Tunic +3", -- AF
+        body=Me.GEO.AF.body,
         hands="Jhakri Cuffs +2",
-        ring1="Murky Ring",
-        ring2="Vertigo Ring",
+        ring1="Vertigo Ring",
+        ring2="Murky Ring",
         back="Archon Cape",
         legs="Assiduity Pants +1",
         feet="Jhakri Pigaches +2",
@@ -553,66 +537,62 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         sub="Genmei Shield",
         range="Dunna",
         ammo="empty",
-        head="Azimuth Hood +3",
+        head=Me.GEO.Emp.head,
         neck="Elite Royal Collar",
         ear1="Alabaster Earring",
         ear2="Odnowa Earring +1",
-        body="Azimuth Coat +3",
-        hands="Bagua Mitaines +3",
+        body=Me.GEO.Emp.body,
+        hands=Me.GEO.Rel.hands,
         ring1="Archon Ring",
         ring2="Murky Ring",
         back="Archon Cape",
         waist="Fucho-no-Obi",
         legs="Assiduity Pants +1",
-        feet="Bagua Sandals +3",
+        feet=Me.GEO.Rel.feet,
     }
 
     sets.idle.PDT = set_combine(sets.idle, {
         main="Idris",
         sub="Genmei Shield",
-        head="Nyame Helm", -- Path B R15
+        head="Nyame Helm",
         ear1="Genmei Earring",
-        body="Nyame Mail", -- Path B R15
-        hands="Nyame Gauntlets", -- Path B R15
-        ring1="Murky Ring",
-        ring2="Vertigo Ring",
+        body="Nyame Mail",
+        hands="Nyame Gauntlets",
+        ring1="Vertigo Ring",
+        ring2="Murky Ring",
         waist="Null Belt",
-        legs="Nyame Flanchard", -- Path B R15
-        feet="Nyame Sollerets", -- Path B R15
+        legs="Nyame Flanchard",
+        feet="Nyame Sollerets",
     })
 
     sets.idle.Pet = set_combine(sets.idle, {
         main="Idris",
         sub="Genmei Shield",
-        head="Azimuth Hood +3", -- Luopan: Regen +5 / Damage Taken -12%
+        head=Me.GEO.Emp.head,
         ear1="Handler's Earring",
         ear2="Handler's Earring +1",
-        body="Geomancy Tunic +3", -- AF
-        hands="Geo. Mitaines +4", -- Luopan: Damage Taken -13%
-        ring1="Murky Ring",
-        ring2="Vertigo Ring",
-        back="Nantosuelta's Cape", -- Ambuscade cape; pet augment assumed focused on Regen
-        feet="Bagua Sandals +3",
+        body=Me.GEO.AF.body,
+        hands=Me.GEO.AF.hands,
+        ring1="Vertigo Ring",
+        ring2="Murky Ring",
+        back="Nantosuelta's Cape",
+        feet=Me.GEO.Rel.feet,
         waist="Null Belt",
         legs="Assiduity Pants +1",
         neck="Bagua Charm +1",
     })
 
-    -- Hybrid pet/PDT: retain Azimuth Hood +3, Geo. Mitaines +4 and Nantosuelta's
-    -- Cape for the Luopan; add player-side defense only in slots that do not
-    -- displace those pet-survival pieces.
     sets.idle.PDT.Pet = set_combine(sets.idle.Pet, {
         neck="Null Loop",
-        body="Nyame Mail", -- Path B R15; player-side defense
-        legs="Nyame Flanchard", -- Path B R15; player-side defense
+        body="Nyame Mail",
+        legs="Nyame Flanchard",
     })
 
-    -- Indi idle variants
     local indi_idle = {
         main="Idris",
-        back="Nantosuelta's Cape", -- Pet-out idle cape; cast duration is calculated in midcast
-        legs="Bagua Pants +3",
-        feet="Azimuth Gaiters +3",
+        back="Nantosuelta's Cape",
+        legs=Me.GEO.Rel.legs,
+        feet=Me.GEO.Emp.feet,
     }
 
     sets.idle.Indi = set_combine(sets.idle, indi_idle)
@@ -621,22 +601,21 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.idle.PDT.Pet.Indi = set_combine(sets.idle.PDT.Pet, indi_idle)
     sets.idle.Weak = sets.idle.PDT
 
-    -- Defense
     sets.defense.PDT = {
         main="Idris",
         sub="Genmei Shield",
-        head="Nyame Helm", -- Path B R15
+        head="Nyame Helm",
         neck="Null Loop",
         ear1="Alabaster Earring",
         ear2="Genmei Earring",
-        body="Nyame Mail", -- Path B R15
-        hands="Nyame Gauntlets", -- Path B R15
-        ring1="Murky Ring",
-        ring2="Vertigo Ring",
+        body="Nyame Mail",
+        hands="Nyame Gauntlets",
+        ring1="Vertigo Ring",
+        ring2="Murky Ring",
         back="Null Shawl",
         waist="Null Belt",
-        legs="Nyame Flanchard", -- Path B R15
-        feet="Nyame Sollerets", -- Path B R15
+        legs="Nyame Flanchard",
+        feet="Nyame Sollerets",
     }
 
     sets.defense.MDT = set_combine(sets.defense.PDT, {
@@ -666,14 +645,13 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.defense.NukeLock = sets.midcast['Elemental Magic']
     sets.defense.GeoLock = sets.midcast.Geomancy.Indi
 
-    -- Utility
     sets.Kiting = {
-        feet="Geomancy Sandals +3",
+        feet=Me.GEO.AF.feet,
         waist="Platinum Moogle Belt",
     }
 
     sets.PetHP = {
-        head="Bagua Galero",
+        head=Me.GEO.Rel.head,
         back="Nantosuelta's Cape",
     }
 
@@ -684,28 +662,24 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.HPDown = {}
     sets.buff.Doom = sets.buff.Doom or {}
 
-    -- Engaged (TP)
-    -- Full Nyame (Path B) with RDM/BLM jewelry, limited to what GEO can wear
-    -- (no Malignance, Sherida Earring, Sailfi Belt +1 or Sucellos's Cape).
     sets.engaged = {
         main="Idris",
-        head="Nyame Helm", -- Path B
+        head="Nyame Helm",
         neck="Null Loop",
         ear1="Cessance Earring",
         ear2="Crepuscular Earring",
-        body="Nyame Mail", -- Path B
-        hands="Nyame Gauntlets", -- Path B
+        body="Nyame Mail",
+        hands="Nyame Gauntlets",
         ring1="Petrov Ring",
         ring2="Rajas Ring",
         back="Null Shawl",
         waist="Eschan Stone",
-        legs="Nyame Flanchard", -- Path B
-        feet="Nyame Sollerets", -- Path B
+        legs="Nyame Flanchard",
+        feet="Nyame Sollerets",
     }
 
     sets.engaged.DW = {}
 
-    -- Custom sets used by GEO.lua
     sets.RecoverMP = {}
 
     sets.MagicBurst = set_combine(sets.midcast['Divine Magic'], {
@@ -714,8 +688,8 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         head="Agwu's Cap",
         body="Agwu's Robe",
         hands="Agwu's Gages",
-        legs="Azimuth Tights +3",
-        feet="Azimuth Gaiters +3",
+        legs=Me.GEO.Emp.legs,
+        feet=Me.GEO.Emp.feet,
         neck="Mizukage-no-Kubikazari",
         ring1="Locus Ring",
         ring2="Freke Ring",
@@ -725,7 +699,6 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
     sets.buff.Sublimation = {waist="Embla Sash"}
     sets.buff.DTSublimation = {waist="Embla Sash"}
 
-    -- Weapon sets (legacy: state.Weapons is retired on GEO; MainWeapon handles weapon locks)
     sets.weapons.Idris = {
         main="Idris",
         sub="Genmei Shield",
@@ -736,7 +709,6 @@ sets.precast.FC.Cure = set_combine(sets.precast.FC, {
         sub="Vadose Rod",
     }
 
-    -- Placeholder sets referenced by GEO.lua
     sets.element = sets.element or {}
     sets.element.Fire = {}
     sets.element.Ice = {}

@@ -1,8 +1,3 @@
--- CHANGELOG
--- 2026-11-19: Added Tauret to off_weapon_items. Ullona_Thf_Gear.lua already offers OffWeapon "Tauret", which previously equipped nothing.
--- 2026-11-28: Fixed display stuck on "Weapons" by listing MainWeapon/OffWeapon/RangedWeapon in init_job_states.
---             Added Tauret to state.OffWeapon options so it matches gear/off_weapon_items.
-
 -- THF.lua
 -- Weapon-mode option values must stay single-word (spaces/apostrophes break the console
 -- status bar display) -- real item names are looked up from the short token instead.

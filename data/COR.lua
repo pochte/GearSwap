@@ -16,9 +16,7 @@ off_weapon_items = {
 }
 
 ranged_weapon_items = {
-    Gun1 = "Phineus' Gun",
-    -- Gun2 = "Item name when acquired",
-    -- Gun3 = "Item name when acquired",
+    Compensator = 'Compensator',
 }
 
 function get_sets()
@@ -51,7 +49,7 @@ function job_setup()
 
     state.MainWeapon:options('None', 'Naegling', 'Tauret', 'GletisKnife')
     state.OffWeapon:options('GletisKnife', 'Tauret', 'NuskuShield', 'None')
-    state.RangedWeapon:options('None', 'Gun1', 'Gun2', 'Gun3')
+    state.RangedWeapon:options('None', 'Compensator')
 end
 
 -- Equip selected weapons before disabling their slots.

@@ -1,15 +1,33 @@
--- CHANGELOG
--- 2026-11-30: Defense review — removed duplicate legs in StatusRemoval precast;
---             Doom set nil-safe. PDT/MDT/MEVA pairings confirmed legal.
--- 2026-11-29: Fixed main/sub pairing (grips only on 2H, shields on 1H).
---             Fixed Weapons mode: MeleeWeapons now legal; added missing Melee* cure maps
---             so midcast no longer locks when Weapons ~= None.
--- 2026-11-28: Fixed Protect/Shell load order (moved below Enhancing Magic);
---             added Ebers Mitts +3 to StatusRemoval; swapped Embla Sash into
---             Enhancing Magic midcast; upgraded idle.PDT to use Daybreak/Genmei/Bunzi's.
--- 2026-11-19: Elite Royal Collar (San d'Oria citizen: Regen+3, DT-5%) now the neck in sets.idle / sets.idle.PDT (1 set(s)); replaces Null Loop there (Null Loop kept in all other sets).
 
---WHM_Gear.lua
+-- WHM_Gear.lua
+-- Centralized WHM REM gear references.
+-- AF  = Ebers
+-- Rel = Piety
+-- Emp = Theophany
+
+Me = Me or {}
+Me.WHM = {
+    AF = {
+        head  = "Ebers Cap +3",
+        body  = "Ebers Bliaut +3",
+        hands = "Ebers Mitts +3",
+        legs  = "Ebers Pantaloons +3",
+        feet  = "Ebers Duckbills +3",
+    },
+    Rel = {
+        head  = "Piety Cap +4",
+        body  = "Piety Bliaut +4",
+        legs  = "Piety Pantaloons +3",
+        feet  = "Piety Duckbills +4",
+    },
+    Emp = {
+        body  = "Theophany Bliaut +4",
+        hands = "Theophany Mitts +4",
+        legs  = "Theophany Pantaloons +4",
+        feet  = "Theophany Duckbills +4",
+    },
+}
+
 function user_job_setup()
     state.OffenseMode:options('Normal','Acc')
     state.CastingMode:options('Normal','Resistant','SIRD','DT','MB','MB Resistant')
@@ -77,7 +95,7 @@ function init_gear_sets()
     sets.precast.FC = {
         main="Cath Palug Hammer",
         sub="Genmei Shield",          -- was Culminus
-        head="Ebers Cap +3",
+        head=Me.WHM.AF.head,
         body="Inyanga Jubbah +2",
         legs="Ayanmo Cosciales +2",
         hands="Fanatic Gloves",
@@ -96,12 +114,12 @@ function init_gear_sets()
     sets.precast.FC['Enhancing Magic'] = set_combine(sets.precast.FC, {
         main="Daybreak",
         sub="Ammurapi Shield",
-        body="Ebers Bliaut +3",
+        body=Me.WHM.AF.body,
         legs="Gyve Trousers",
         neck="Null Loop",
         ear1="Magnetic Earring",
         waist="Siegel Sash",
-        feet="Ebers Duckbills +3"
+        feet=Me.WHM.AF.feet
     })
 
     sets.precast.FC.Stoneskin = set_combine(sets.precast.FC['Enhancing Magic'], {
@@ -113,9 +131,9 @@ function init_gear_sets()
     sets.precast.FC['Healing Magic'] = set_combine(sets.precast.FC, {
         main="Vadose Rod",
         sub="Sors Shield",
-        head="Piety Cap +4",
-        body="Ebers Bliaut +3",
-        legs="Ebers Pantaloons +3",
+        head=Me.WHM.Rel.head,
+        body=Me.WHM.AF.body,
+        legs=Me.WHM.AF.legs,
         feet="Hygieia Clogs",
         hands="Fanatic Gloves",
         neck="Cleric's Torque",
@@ -141,11 +159,11 @@ function init_gear_sets()
 
     sets.precast.FC.StatusRemoval = set_combine(sets.precast.FC['Healing Magic'], {
         back="Alaunus's Cape",
-        head="Ebers Cap +3",
-        body="Ebers Bliaut +3",
+        head=Me.WHM.AF.head,
+        body=Me.WHM.AF.body,
         main="Mpaca's Staff",
         sub="Clemency Grip",          -- 2H + grip = legal
-        legs="Ebers Pantaloons +3"
+        legs=Me.WHM.AF.legs
     })
 
     sets.precast.FC.Impact = set_combine(sets.precast.FC, {
@@ -154,9 +172,9 @@ function init_gear_sets()
     })
 
     -- Precast Job Abilities
-    sets.precast.JA.Benediction = {body="Piety Bliaut +4"}
-    sets.precast.JA.Devotion = {head="Piety Cap +4"}
-    sets.precast.JA['Afflatus Misery'] = {legs="Piety Pantaloons +3"}
+    sets.precast.JA.Benediction = {body=Me.WHM.Rel.body}
+    sets.precast.JA.Devotion = {head=Me.WHM.Rel.head}
+    sets.precast.JA['Afflatus Misery'] = {legs=Me.WHM.Rel.legs}
 
     -- Default weaponskill set
     sets.precast.WS = {
@@ -201,7 +219,7 @@ function init_gear_sets()
 
     -- Conserve MP
     sets.ConserveMP = set_combine(sets.precast.FC, {
-        head="Ebers Cap +3",
+        head=Me.WHM.AF.head,
         feet="Medium's Sabots",
         ear1="Gifted Earring",
         ring2="Murky Ring",
@@ -218,10 +236,10 @@ function init_gear_sets()
         main="Bunzi's Rod",
         sub="Sors Shield",
         waist="Hachirin-no-Obi",
-        head="Ebers Cap +3",
-        hands="Theophany Mitts +4",
+        head=Me.WHM.AF.head,
+        hands=Me.WHM.Emp.hands,
         neck="Cleric's Torque",
-        feet="Piety Duckbills +4",
+        feet=Me.WHM.Rel.feet,
         ear1="Nourishing Earring",
         ear2="Glorious Earring",
         ammo="Psilomene"
@@ -254,7 +272,7 @@ function init_gear_sets()
 
     -- Curaga
     sets.midcast.LightWeatherCuraga = set_combine(sets.midcast.LightWeatherCureSolace, {
-        body="Theophany Bliaut +4"
+        body=Me.WHM.Emp.body
     })
 
     sets.midcast.LightDayCuraga = set_combine(sets.midcast.LightWeatherCuraga, {})
@@ -262,19 +280,19 @@ function init_gear_sets()
     -- Status removal
     sets.midcast.StatusRemoval = set_combine(sets.midcast.FastRecast, {
         back="Alaunus's Cape",
-        head="Ebers Cap +3",
-        body="Ebers Bliaut +3",
-        hands="Ebers Mitts +3",
+        head=Me.WHM.AF.head,
+        body=Me.WHM.AF.body,
+        hands=Me.WHM.AF.hands,
         main="Mpaca's Staff",
         sub="Clemency Grip",          -- 2H + grip
-        legs="Ebers Pantaloons +3"
+        legs=Me.WHM.AF.legs
     })
 
     sets.midcast.Cursna = set_combine(sets.midcast.StatusRemoval, {
         back="Alaunus's Cape",
-        legs="Theophany Pantaloons +4",
+        legs=Me.WHM.Emp.legs,
         hands="Fanatic Gloves",
-        body="Ebers Bliaut +3",
+        body=Me.WHM.AF.body,
         ear2="Ebers Earring +1"
     })
 
@@ -283,13 +301,12 @@ function init_gear_sets()
     })
 
     -- Enhancing Magic
-    -- 110 total Enhancing Magic Skill; caps even without Light Arts.
     sets.midcast['Enhancing Magic'] = {
         head="Umuthi Hat",
-        body="Ebers Bliaut +3",
-        legs="Piety Pantaloons +3",
-        hands="Theophany Mitts +4",
-        feet="Theophany Duckbills +4",
+        body=Me.WHM.AF.body,
+        legs=Me.WHM.Rel.legs,
+        hands=Me.WHM.Emp.hands,
+        feet=Me.WHM.Emp.feet,
         neck="Null Loop",
         ear1="Andoaa Earring",
         ear2="Ebers Earring +1",
@@ -313,7 +330,7 @@ function init_gear_sets()
     sets.midcast.Stoneskin = set_combine(sets.midcast['Enhancing Magic'], {
         waist="Siegel Sash",
         legs="Shedir Seraweels",
-        feet="Piety Duckbills +4",
+        feet=Me.WHM.Rel.feet,
         head="Umuthi Hat",
         neck="Nodens Gorget"
     })
@@ -323,19 +340,19 @@ function init_gear_sets()
     sets.midcast.Regen = set_combine(sets.midcast['Enhancing Magic'], {
         main="Bolelabunga",
         sub="Ammurapi Shield",
-        body="Piety Bliaut +4",
-        hands="Ebers Mitts +3",
-        legs="Theophany Pantaloons +4",
+        body=Me.WHM.Rel.body,
+        hands=Me.WHM.AF.hands,
+        legs=Me.WHM.Emp.legs,
         head="Inyanga Tiara +2",
         feet="Bunzi's Sabots"
     })
 
     sets.midcast.BarElement = set_combine(sets.midcast['Enhancing Magic'], {
-        head="Ebers Cap +3",
-        body="Ebers Bliaut +3",
-        legs="Piety Pantaloons +3",
+        head=Me.WHM.AF.head,
+        body=Me.WHM.AF.body,
+        legs=Me.WHM.Rel.legs,
         hands="Dynasty Mitts",
-        feet="Ebers Duckbills +3"
+        feet=Me.WHM.AF.feet
     })
 
     -- Divine Magic
@@ -402,10 +419,10 @@ function init_gear_sets()
     sets.midcast['Enfeebling Magic'] = {
         main="Mpaca's Staff",
         sub="Daduchos Grip",          -- 2H + grip
-        head="Piety Cap +4",
-        body="Theophany Bliaut +4",
-        legs="Theophany Pantaloons +4",
-        feet="Theophany Duckbills +4",
+        head=Me.WHM.Rel.head,
+        body=Me.WHM.Emp.body,
+        legs=Me.WHM.Emp.legs,
+        feet=Me.WHM.Emp.feet,
         neck="Null Loop",
         ear1="Malignance Earring",
         ear2="Ebers Earring +1",
@@ -433,7 +450,7 @@ function init_gear_sets()
         sub="Genmei Shield",
         ammo="Psilomene",
         head="Inyanga Tiara +2",
-        body="Ebers Bliaut +3",
+        body=Me.WHM.AF.body,
         legs="Assiduity Pants +1",
         hands="Inyanga Dastanas +2",
         feet="Inyanga Crackows +2",
@@ -532,7 +549,7 @@ function init_gear_sets()
     sets.engaged.DW.Acc = set_combine(sets.engaged.DW, {})
 
     sets.buff['Divine Caress'] = {
-        hands="Ebers Mitts +3"
+        hands=Me.WHM.AF.hands
     }
     sets.HPDown = {}
     sets.HPCure = {}

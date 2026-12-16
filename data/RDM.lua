@@ -45,6 +45,16 @@ function job_setup()
     enspell = ''
     low_mp_reminded_at = 0
     phalanx_fallback_target = nil
+    -- Auto Gain-* state (see "Auto Gain" block below). Toggle: gs c autogain [on|off]
+    auto_gain_enabled = false
+    gain_pending = nil      -- Gain we cast, plus the spell we cancelled to cast it
+    gain_resume = nil       -- the cancelled spell we're re-sending (skips the gain check once)
+    gain_str_last = 0
+    spontaneity_gain = 'Gain-INT' -- Gain cast before the Spontaneity JA (Gravity, Distract and Frazzle are all INT)
+    gain_spell_ids = {['Gain-INT'] = 490, ['Gain-MND'] = 491, ['Gain-STR'] = 486}
+    gain_boost_buffs = {['Gain-INT'] = 'INT Boost', ['Gain-MND'] = 'MND Boost', ['Gain-STR'] = 'STR Boost'}
+    elemental_enfeebles = S{'Burn', 'Frost', 'Choke', 'Rasp', 'Shock', 'Drown'}
+    state.ElementalMode = M{['description'] = 'Elemental Mode', 'Light', 'Dark', 'Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water'}
     update_melee_groups()
     init_job_states(
         {
@@ -137,6 +147,53 @@ function lock_selected_weapons()
         disable('sub')
     end
 end
+-- Bar-element wheel. RDM uses the single-target versions of these spells.
+local bar_element_spells = {
+    Fire      = 'Barfire',
+    Ice       = 'Barblizzard',
+    Wind      = 'Baraero',
+    Earth     = 'Barstone',
+    Lightning = 'Barthunder',
+    Water     = 'Barwater',
+    Light     = 'Barparalyze',
+    Dark      = 'Barsleep',
+}
+
+function handle_barelement(cmdParams)
+    local spell_name = bar_element_spells[state.ElementalMode.value]
+    if not spell_name then
+        add_to_chat(123, 'Abort: No bar-spell mapped for '..tostring(state.ElementalMode.value)..'.')
+        return
+    end
+    windower.chat.input('/ma "'..spell_name..'" <me>')
+end
+
+-- Bar-status wheel. These are RDM's self-only status resistance spells.
+-- Fire uses Barparalyze because Auspice, used by the WHM profile, is not available to RDM.
+local bar_status_spells = {
+    Fire      = {name = 'Barparalyze', type = 'magic'},
+    Ice       = {name = 'Barvirus',    type = 'magic'},
+    Wind      = {name = 'Barsilence',  type = 'magic'},
+    Earth     = {name = 'Barpetrify',  type = 'magic'},
+    Lightning = {name = 'Baramnesia',  type = 'magic'},
+    Water     = {name = 'Barpoison',   type = 'magic'},
+    Dark      = {name = 'Barpoison',   type = 'magic'},
+    Light     = {name = 'Barblind',    type = 'magic'},
+}
+
+function handle_barstatus(cmdParams)
+    local entry = bar_status_spells[state.ElementalMode.value]
+    if not entry then
+        add_to_chat(123, 'Abort: No status bar-spell mapped for '..tostring(state.ElementalMode.value)..'.')
+        return
+    end
+    if entry.type == 'ja' then
+        windower.chat.input('/ja "'..entry.name..'" <me>')
+    else
+        windower.chat.input('/ma "'..entry.name..'" <me>')
+    end
+end
+
 -- Called whenever one of our weapon states changes.
 --
 -- IMPORTANT:
@@ -169,6 +226,218 @@ function job_state_change(stateField, newValue, oldValue)
         send_command(
             'wait 0.2; gs c lockselectedweapons'
         )
+    elseif stateField == 'Elemental Mode' or stateField == 'ElementalMode' then
+        local status_entry = bar_status_spells[newValue]
+        local status_name = status_entry and status_entry.name or '?'
+        if newValue == 'Light' or newValue == 'Dark' then
+            local elem_name = bar_element_spells[newValue] or '?'
+            add_to_chat(160, 'Elemental Mode: '..newValue..' ['..elem_name..' / '..status_name..']')
+        else
+            add_to_chat(160, 'Elemental Mode: '..newValue..' ['..status_name..']')
+        end
+    end
+end
+-- ---------------------------------------------------------------------------
+-- Auto Gain
+--   * Enfeebles (not Dia/Diaga): Gain-INT first, or Gain-MND for the MND enfeebles
+--     (same Int/Mnd split job_get_spell_map already uses).
+--   * Nukes: Gain-INT first, but ONLY when CastingMode is not an MB mode.
+--   * Engaged + a debuff LANDS: Gain-STR on yourself.
+-- The original spell is cancelled, the Gain is cast, and when the Gain finishes the
+-- original spell is sent again. Skipped while Chainspell / Accession / Manifestation /
+-- Spontaneity are up so the Gain never eats them.
+--   * Pressing the Spontaneity JA: Gain-INT (spontaneity_gain) first, then Spontaneity, so
+--     the instant-cast buff is saved for the enfeeble itself.
+-- ---------------------------------------------------------------------------
+function gain_blocked_by_buff()
+    return buffactive.Chainspell
+        or buffactive.Accession
+        or buffactive.Manifestation
+        or buffactive.Spontaneity
+end
+function gain_for_spell(spell, spellMap)
+    if spell.skill == 'Enfeebling Magic' then
+        if spellMap == 'Dia' or spell.english:startswith('Addle') then
+            -- Dia: no gain. Addle: rarely resists, so no gain.
+            return nil
+        elseif spellMap == 'MndEnfeebles'
+            and not spell.english:startswith('Distract')
+            and not spell.english:startswith('Frazzle') then
+            -- Distract and Frazzle are dark-magic INT enfeebles (job_get_spell_map files
+            -- them under MND), so they fall through to Gain-INT.
+            return 'Gain-MND'
+        end
+        return 'Gain-INT'
+    elseif spell.skill == 'Elemental Magic' then
+        if spellMap == 'ElementalEnfeeble' then
+            return 'Gain-INT'
+        end
+        if spell.english == 'Impact'
+            or spell.english:endswith('helix')
+            or data.spells.enspells:contains(spell.english) then
+            return nil
+        end
+        if not is_magic_bursting() then
+            return 'Gain-INT'
+        end
+    end
+    return nil
+end
+-- True when the gain is worth casting right now.
+function gain_castable(gain_name)
+    local id = gain_spell_ids[gain_name]
+    if not id or buffactive[gain_boost_buffs[gain_name]] then
+        return false
+    end
+    if not silent_can_use(id) then
+        return false
+    end
+    if windower.ffxi.get_spell_recasts()[id] >= spell_latency then
+        return false
+    end
+    return actual_cost(res.spells[id]) < player.mp
+end
+-- Called from job_precast for the Spontaneity JA: Gain first, then Spontaneity.
+function try_gain_before_spontaneity(spell, eventArgs)
+    if not auto_gain_enabled then
+        return false
+    end
+    if gain_resume
+        and gain_resume.spell == spell.english
+        and os.clock() < gain_resume.expires then
+        gain_resume = nil
+        return false
+    end
+    local abil_recasts = windower.ffxi.get_ability_recasts()
+    if gain_blocked_by_buff()
+        or (spell.recast_id and abil_recasts[spell.recast_id]
+            and abil_recasts[spell.recast_id] >= latency)
+        or not gain_castable(spontaneity_gain) then
+        return false
+    end
+    eventArgs.cancel = true
+    cancel_spell()
+    gain_pending = {
+        gain = spontaneity_gain,
+        spell = spell.english,
+        prefix = '/ja',
+        target = spell.target.raw,
+        expires = os.clock() + 15
+    }
+    windower.chat.input('/ma "'..spontaneity_gain..'" <me>')
+    return true
+end
+-- Called from job_precast. Returns true if it cancelled the spell to cast a Gain first.
+function try_auto_gain(spell, spellMap, eventArgs)
+    if not auto_gain_enabled then
+        return false
+    end
+    -- This is the spell we just re-sent after the Gain: let it through once.
+    if gain_resume
+        and gain_resume.spell == spell.english
+        and os.clock() < gain_resume.expires then
+        gain_resume = nil
+        return false
+    end
+    local gain_name = gain_for_spell(spell, spellMap)
+    if not gain_name
+        or gain_blocked_by_buff()
+        or not gain_castable(gain_name) then
+        return false
+    end
+    eventArgs.cancel = true
+    cancel_spell()
+    gain_pending = {
+        gain = gain_name,
+        spell = spell.english,
+        target = spell.target.raw,
+        expires = os.clock() + 15
+    }
+    windower.chat.input('/ma "'..gain_name..'" <me>')
+    return true
+end
+-- Called from job_aftercast: when our Gain finishes, re-send the original spell.
+function resume_after_gain(spell)
+    if not gain_pending or spell.english ~= gain_pending.gain then
+        return
+    end
+    local pending = gain_pending
+    gain_pending = nil
+    if not spell.interrupted and os.clock() < pending.expires then
+        gain_resume = {spell = pending.spell, expires = os.clock() + 10}
+        windower.chat.input:schedule(
+            1,
+            (pending.prefix or '/ma')..' "'..pending.spell..'" '..pending.target
+        )
+    end
+end
+-- Fires shortly after a debuff lands.
+function cast_gain_str()
+    if not auto_gain_enabled
+        or player.status ~= 'Engaged'
+        or gain_blocked_by_buff()
+        or not gain_castable('Gain-STR') then
+        return
+    end
+    windower.chat.input('/ma "Gain-STR" <me>')
+end
+-- Watches our own spell results. Landed = message 236/237 ("is <status>" / "receives
+-- the effect of"). Dia, Bio and the elemental enfeebles land with a damage message (2).
+-- Resists (85, 284) and no effect (75, 283) never match, and neither does Dispel.
+function on_debuff_action(act)
+    if act.category ~= 4
+        or not player
+        or act.actor_id ~= player.id
+        or not auto_gain_enabled then
+        return
+    end
+    local spell = res.spells[act.param]
+    if not spell then
+        return
+    end
+    local is_debuff = spell.skill == 35 -- Enfeebling Magic
+    local damaging = false
+    if spell.en:startswith('Bio') or elemental_enfeebles:contains(spell.en) then
+        is_debuff = true
+        damaging = true
+    elseif is_debuff and spell.en:startswith('Dia') then
+        damaging = true
+    end
+    if not is_debuff or player.status ~= 'Engaged' then
+        return
+    end
+    local landed = false
+    for _, target in ipairs(act.targets or {}) do
+        for _, action in ipairs(target.actions or {}) do
+            local m = action.message
+            if m == 236 or m == 237 or (damaging and m == 2) then
+                landed = true
+            end
+        end
+    end
+    if landed and os.clock() - gain_str_last > 3 then
+        gain_str_last = os.clock()
+        cast_gain_str:schedule(1.2)
+    end
+end
+function handle_autogain(cmdParams)
+    local arg = cmdParams[2] and cmdParams[2]:lower()
+    if arg == 'on' then
+        auto_gain_enabled = true
+    elseif arg == 'off' then
+        auto_gain_enabled = false
+    else
+        auto_gain_enabled = not auto_gain_enabled
+    end
+    gain_pending = nil
+    add_to_chat(122, 'Auto Gain: '..(auto_gain_enabled and 'ON' or 'OFF'))
+end
+rdm_action_event = windower.raw_register_event('action', on_debuff_action)
+-- Called by Sel-Include's file_unload so the event doesn't pile up on reload / job change.
+function job_unload()
+    if rdm_action_event then
+        windower.unregister_event(rdm_action_event)
+        rdm_action_event = nil
     end
 end
 -- Job-specific hooks for standard casting events.
@@ -178,6 +447,10 @@ function job_pretarget(spell, spellMap, eventArgs)
 end
 function job_precast(spell, spellMap, eventArgs)
     check_ecphoria_for_ja(spell)
+    if spell.english == 'Spontaneity'
+        and try_gain_before_spontaneity(spell, eventArgs) then
+        return
+    end
     if spell.action_type == 'Magic' then
         if state.Buff.Chainspell then
             eventArgs.handled = true
@@ -215,6 +488,10 @@ function job_precast(spell, spellMap, eventArgs)
             windower.chat.input(
                 '/ma "'..tier1_name..'" '..spell.target.raw
             )
+            return
+        end
+        -- Auto Gain-INT / Gain-MND before enfeebles and non-burst nukes.
+        if try_auto_gain(spell, spellMap, eventArgs) then
             return
         end
         -- Warn if Aurorastorm is down for SCH cures.
@@ -413,6 +690,7 @@ function job_post_midcast(spell, spellMap, eventArgs)
     end
 end
 function job_aftercast(spell, spellMap, eventArgs)
+    resume_after_gain(spell)
     try_sublimation()
     if spell.english == 'Phalanx'
         and phalanx_fallback_target then
@@ -476,11 +754,20 @@ function job_self_command(commandArgs, eventArgs)
     if commandArgs[1]:lower() == 'elemental' then
         handle_elemental(commandArgs)
         eventArgs.handled = true
+    elseif commandArgs[1]:lower() == 'barelement' then
+        handle_barelement(commandArgs)
+        eventArgs.handled = true
+    elseif commandArgs[1]:lower() == 'barstatus' then
+        handle_barstatus(commandArgs)
+        eventArgs.handled = true
     elseif commandArgs[1]:lower() == 'phalanx' then
         handle_phalanx(commandArgs)
         eventArgs.handled = true
     elseif commandArgs[1]:lower() == 'smartcure' then
         handle_smartcure(commandArgs)
+        eventArgs.handled = true
+    elseif commandArgs[1]:lower() == 'smartcuraga' then
+        handle_smartcuraga(commandArgs)
         eventArgs.handled = true
     elseif commandArgs[1]:lower() == 'enspell' then
         -- gs c enspell  = Tier 1 (Enfire, Enblizzard, ...)
@@ -498,6 +785,9 @@ function job_self_command(commandArgs, eventArgs)
         -- built-in command for setting the autows variable, which silently swallows it.
         ----- THIS PART HANDLES SMART WS FILE. ADD TO OTHER FILES LATER -----
         handle_autows(commandArgs)
+        eventArgs.handled = true
+    elseif commandArgs[1]:lower() == 'autogain' then
+        handle_autogain(commandArgs)
         eventArgs.handled = true
     elseif commandArgs[1]:lower() == 'lockselectedweapons' then
         -- This command exists specifically so weapon state changes
@@ -1427,6 +1717,58 @@ function handle_smartcure(cmdParams)
         end
     end
 end
+-- Smart Curaga (ported from WHM).
+function handle_smartcuraga(cmdParams)
+    local cureTarget
+    if cmdParams[2] then
+        if tonumber(cmdParams[2]) then
+            cureTarget = windower.ffxi.get_mob_by_id(tonumber(cmdParams[2]))
+        else
+            cureTarget = table.concat(cmdParams, ' ', 2)
+            cureTarget = get_closest_mob_by_name(cureTarget)
+            if not cureTarget or not cureTarget.name then cureTarget = player.target end
+            if not cureTarget or not cureTarget.name then cureTarget = player end
+        end
+    elseif player.target and (player.target.type == 'SELF' or player.target.type == 'MONSTER' or player.target.type == 'NONE') then
+        cureTarget = player
+    elseif player.target then
+        cureTarget = player.target
+    else
+        cureTarget = player
+    end
+    if cureTarget.status == 2 or cureTarget.status == 3 then
+        windower.chat.input('/ma "Raise II" '..cureTarget.id..'')
+        return
+    end
+    local missingHP
+    if cureTarget.in_alliance then
+        cureTarget.hp = find_player_in_alliance(cureTarget.name).hp
+        local est_max_hp = cureTarget.hp / (cureTarget.hpp/100)
+        missingHP = math.floor(est_max_hp - cureTarget.hp)
+    else
+        local est_current_hp = 1800 * (cureTarget.hpp/100)
+        missingHP = math.floor(1800 - est_current_hp)
+    end
+    check_aurorastorm_for_cure(missingHP, cureTarget)
+    local spell_recasts = windower.ffxi.get_spell_recasts()
+    local tiers
+    if missingHP < 300 then
+        tiers = {'Curaga', 'Curaga II', 'Curaga III'}
+    elseif missingHP < 600 then
+        tiers = {'Curaga II', 'Curaga III', 'Curaga'}
+    else
+        tiers = {'Curaga III', 'Curaga II', 'Curaga'}
+    end
+    for _, name in ipairs(tiers) do
+        local spell = get_spell_table_by_name(name)
+        if spell and silent_can_use(spell.id) and spell_recasts[spell.id] < spell_latency then
+            windower.chat.input('/ma "'..name..'" '..cureTarget.id..'')
+            return
+        end
+    end
+    add_to_chat(123, 'Abort: All Curaga tiers on cooldown.')
+end
+
 -- Melee groups.
 function update_melee_groups()
     classes.CustomMeleeGroups:clear()

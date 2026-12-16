@@ -1,3 +1,4 @@
+
 -- CHANGELOG
 -- 2026-12-01: Weapon lock now uses MainWeapon/OffWeapon states (options set in user_job_setup).
 -- 2026-11-30: Weapon lock modes aligned with BLM.lua: None / Club / Staff.
@@ -7,6 +8,37 @@
 -- 2026-11-19: Elite Royal Collar (San d'Oria citizen: Regen+3, DT-5%) now the neck in sets.idle / sets.idle.PDT (1 set(s)); replaces Null Loop there (Null Loop kept in all other sets).
 
 -- Blm_Gear.lua / Ullona_Blm_Gear.lua
+
+-- =========================================================
+-- CENTRAL EQUIPMENT REFERENCES
+-- =========================================================
+
+Me = Me or {}
+
+Me.BLM = {
+    AF = { -- Wicce (Artifact)
+        head = "Wicce Petasos +3",
+        body = "Wicce Coat +3",
+        hands = "Wicce Gloves +3",
+        legs = "Wicce Chausses +3",
+        feet = "Wicce Sabots +3",
+    },
+
+    Rel = { -- Archmage's (Relic)
+        head = "Archmage's Petasos +3",
+        body = "Archmage's Coat +3",
+        hands = "Archmage's Gloves +3",
+        legs = "Archmage's Tonban +3",
+        feet = "Archmage's Sabots +3",
+    },
+
+    Emp = { -- Spaekona's (Empyrean)
+        body = "Spaekona's Coat +3",
+        hands = "Spaekona's Gloves +3",
+        legs = "Spaekona's Tonban +3",
+        feet = "Spaekona's Sabots +3",
+    },
+}
 
 function user_job_setup()
     -- Options: Override default values
@@ -30,8 +62,8 @@ function user_job_setup()
 
     -- Additional local binds — every keybind noted below for quick reference.
     -- Modifier key: ^ = Ctrl, ! = Alt, @ = Win, ~ = Shift
-send_command('bind !r gs c cycle CastingMode')
-    send_command('bind !\\\\ input /ja "Manawell" <me>')          -- Alt + \ : Manawell
+    send_command('bind !r gs c cycle CastingMode')
+    send_command('bind !\\ input /ja "Manawell" <me>')          -- Alt + \ : Manawell
     send_command('bind @f9 gs c cycle DeathMode')                 -- Win + F9 : Cycle DeathMode
     send_command('bind @` input /ja "Parsimony" <me>')            -- Win + ` : Parsimony
     send_command('bind !pause gs c toggle AutoSubMode')           -- Alt + Pause : Toggle AutoSubMode
@@ -52,7 +84,7 @@ function user_job_unload()
     send_command('unbind ^q')
     send_command('unbind !q')
     send_command('unbind !r')
-    send_command('unbind !\\\\')
+    send_command('unbind !\\')
     send_command('unbind @f9')
     send_command('unbind @`')
     send_command('unbind !pause')
@@ -101,11 +133,11 @@ function init_gear_sets()
     -- Mana Wall: equip back+feet for footwear lock benefit
     sets.precast.JA['Mana Wall'] = {
         back="Taranus's Cape",
-        feet="Wicce Sabots +2"
+        feet=Me.BLM.AF.feet
     }
 
     -- Manafont: body gives the most benefit
-    sets.precast.JA.Manafont = {body="Archmage's Coat +3"}
+    sets.precast.JA.Manafont = {body=Me.BLM.Rel.body}
 
     -- Convert: empty — equip nothing special; keep whatever is on
     sets.precast.JA.Convert = {}
@@ -142,10 +174,10 @@ function init_gear_sets()
     })
 
     sets.precast.FC['Elemental Magic'] = set_combine(sets.precast.FC, {
-        head="Wicce Petasos +3",
+        head=Me.BLM.AF.head,
         neck="Baetyl Pendant",
-        body="Wicce Coat +3",
-        feet="Spaekona's Sabots +3",
+        body=Me.BLM.AF.body,
+        feet=Me.BLM.Emp.feet,
         ring1="Mallquis Ring",
     })
 
@@ -258,8 +290,8 @@ function init_gear_sets()
         sub="Daduchos Grip",
         head="Mallquis Chapeau +2",
         body="Vanya Robe",
-        hands="Wicce Gloves +3",
-        legs="Wicce Chausses +3",
+        hands=Me.BLM.AF.hands,
+        legs=Me.BLM.AF.legs,
         feet="Skaoi Boots",
         neck="Sorcerer's Stole +1",
         ring1="Mallquis Ring",
@@ -272,17 +304,17 @@ function init_gear_sets()
 
     sets.midcast['Enfeebling Magic'].Resistant = set_combine(sets.midcast['Enfeebling Magic'], {
         main="Mpaca's Staff",
-        body="Spaekona's Coat +3",
-        hands="Spaekona's Gloves +3",
+        body=Me.BLM.Emp.body,
+        hands=Me.BLM.Emp.hands,
         waist="Null Belt"
     })
 
     sets.midcast.ElementalEnfeeble = set_combine(sets.midcast['Enfeebling Magic'], {
         back="Taranus's Cape",
-        body="Spaekona's Coat +3",
-        hands="Spaekona's Gloves +3",
-        legs="Archmage's Tonban +3",
-        feet="Archmage's Sabots +3"
+        body=Me.BLM.Emp.body,
+        hands=Me.BLM.Emp.hands,
+        legs=Me.BLM.Rel.legs,
+        feet=Me.BLM.Rel.feet
     })
 
     sets.midcast.ElementalEnfeeble.Resistant = set_combine(sets.midcast['Enfeebling Magic'].Resistant, {})
@@ -296,10 +328,10 @@ function init_gear_sets()
         main="Mpaca's Staff",
         sub="Daduchos Grip",
         head="Mallquis Chapeau +2",
-        body="Wicce Coat +3",
-        hands="Archmage's Gloves +3",
-        legs="Spaekona's Tonban +3",
-        feet="Wicce Sabots +2",
+        body=Me.BLM.AF.body,
+        hands=Me.BLM.Rel.hands,
+        legs=Me.BLM.Emp.legs,
+        feet=Me.BLM.AF.feet,
         neck="Erra Pendant",
         ear1="Wicce Earring +1",
         ear2="Malignance Earring",
@@ -326,11 +358,11 @@ function init_gear_sets()
         main="Marin Staff +1",
         sub="Daduchos Grip",
         ammo="Ghastly Tathlum",
-        head="Wicce Petasos +3",
-        body="Wicce Coat +3",
-        hands="Wicce Gloves +3",
-        legs="Wicce Chausses +3",
-        feet="Wicce Sabots +2",
+        head=Me.BLM.AF.head,
+        body=Me.BLM.AF.body,
+        hands=Me.BLM.AF.hands,
+        legs=Me.BLM.AF.legs,
+        feet=Me.BLM.AF.feet,
         neck="Baetyl Pendant",
         ear1="Malignance Earring",
         ear2="Wicce Earring +1",
@@ -346,7 +378,7 @@ function init_gear_sets()
         sub="Daduchos Grip",
         neck="Incanter's Torque",
         feet="Medium's Sabots",
-        hands="Spaekona's Gloves +3"
+        hands=Me.BLM.Emp.hands
     })
 
     sets.midcast['Elemental Magic'].HighTierNuke = set_combine(sets.midcast['Elemental Magic'], {})
@@ -367,24 +399,24 @@ function init_gear_sets()
     )
 
     sets.RecoverMP = {
-        body="Spaekona's Coat +3",
+        body=Me.BLM.Emp.body,
     }
 
     sets.MagicBurst = set_combine(sets.midcast['Elemental Magic'], {
-        head="Archmage's Petasos +3",
+        head=Me.BLM.Rel.head,
         neck="Mizukage-no-Kubikazari",
         body="Agwu's Robe",
-        hands="Archmage's Gloves +3",
-        legs="Archmage's Tonban +3",
+        hands=Me.BLM.Rel.hands,
+        legs=Me.BLM.Rel.legs,
         ring1="Locus Ring",
         ring2="Freke Ring",
-        feet="Spaekona's Sabots +3",
+        feet=Me.BLM.Emp.feet,
         back="Taranus's Cape"
     })
 
     -- Spaekona's Gloves +3 on Resistant MB for Mag Acc when burst needs to land.
     sets.ResistantMagicBurst = set_combine(sets.MagicBurst, {
-        hands="Spaekona's Gloves +3"
+        hands=Me.BLM.Emp.hands
     })
 
     -- Idle
@@ -392,7 +424,7 @@ function init_gear_sets()
         main="Mpaca's Staff",
         sub="Kaja Grip",
         ammo="Crepuscular Pebble",
-        head="Wicce Petasos +3",
+        head=Me.BLM.AF.head,
         body="Jhakri Robe +2",
         hands="SV Gauntlets +1",
         legs="Assiduity Pants +1",
@@ -424,36 +456,36 @@ function init_gear_sets()
         main="Malignance Pole",
         sub="Daduchos Grip",
         ammo="Crepuscular Pebble",
-        head="Wicce Petasos +3",
+        head=Me.BLM.AF.head,
         neck="Null Loop",
         ear1="Alabaster Earring",
         ear2="Genmei Earring",
         body="Mallquis Saio +2",
-        hands="Wicce Gloves +3",
+        hands=Me.BLM.AF.hands,
         ring1="Murky Ring",
         ring2="Vertigo Ring",
         back="Archon Cape",
         waist="Platinum Moogle Belt",
         legs="SV Loincloth +1",
-        feet="Wicce Sabots +2",
+        feet=Me.BLM.AF.feet,
     }
 
     sets.defense.MDT = {
         main="Malignance Pole",
         sub="Daduchos Grip",
         ammo="Crepuscular Pebble",
-        head="Wicce Petasos +3",
+        head=Me.BLM.AF.head,
         neck="Null Loop",
         ear1="Alabaster Earring",
         ear2="Odnowa Earring +1",
         body="Mallquis Saio +2",
-        hands="Wicce Gloves +3",   -- MDT wants DT/MEVA more than Spaekona Mag Acc
+        hands=Me.BLM.AF.hands,   -- MDT wants DT/MEVA more than Spaekona Mag Acc
         ring1="Murky Ring",
         ring2="Archon Ring",
         back="Null Shawl",
         waist="Platinum Moogle Belt",
         legs="SV Loincloth +1",
-        feet="Wicce Sabots +2",
+        feet=Me.BLM.AF.feet,
     }
 
     sets.defense.MEVA = {
@@ -497,7 +529,7 @@ function init_gear_sets()
 
     sets.buff['Mana Wall'] = {
         back=gear.nuke_jse_back,
-        feet="Wicce Sabots +2"
+        feet=Me.BLM.AF.feet
     }
 
     sets.engaged = {
