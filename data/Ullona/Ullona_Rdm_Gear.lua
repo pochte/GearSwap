@@ -1,4 +1,4 @@
-```lua
+
 -- Ullona_Rdm_Gear.lua
 -- RDM gear setup.
 -- AF / Relic / Empyrean equipment allocated by specialised use.
@@ -824,4 +824,3 @@ function init_gear_sets()
     -- The library auto-selects sets.engaged.DW when dual-wielding.
 
 end
-```

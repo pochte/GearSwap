@@ -354,7 +354,7 @@ state.ElementalMode 		  = M{['description'] = 'Elemental Mode','Lightning','Ice'
 		end
 		
 		if user_target_change then
-			if user_job_target_change(target) then return end
+			if user_target_change(target) then return end
 		end
 	end
 	windower.raw_register_event('target change', target_change)
@@ -443,7 +443,7 @@ state.ElementalMode 		  = M{['description'] = 'Elemental Mode','Lightning','Ice'
 			if player.status == 'Idle' and not midaction() and not (pet_midaction() or ((petWillAct + 2) > os.clock())) then
 				handle_equipping_gear(player.status)
 			end
-			if state.AutoDefenseMode.value and state.DefenseMode.value ~= 'None' then
+			if state.AutoDefenseMode and state.AutoDefenseMode.value and state.DefenseMode and state.DefenseMode.value ~= 'None' then
 				state.DefenseMode:reset()
 				if state.DisplayMode.value then update_job_states()	end
 			end
@@ -773,7 +773,7 @@ end
 
 function aftercast(spell)
 
-    if state.Buff[spell.english:ucfirst()] ~= nil and spell.target.type == 'SELF' then
+    if state.Buff[spell.english:ucfirst()] ~= nil and spell.target and spell.target.type == 'SELF' then
         state.Buff[spell.english:ucfirst()] = not spell.interrupted or buffactive[spell.english] or false
     end
 	
@@ -879,7 +879,7 @@ function extra_default_filtered_action(spell, eventArgs)
 end
 
 function default_pretarget(spell, spellMap, eventArgs)
-	if spell.english == 'Warp II' and spell.target.name == player.name and state.SelfWarp2Block.value then
+	if spell.english == 'Warp II' and spell.target and spell.target.name == player.name and state.SelfWarp2Block.value then
 		eventArgs.cancel = true
 		cancel_spell()
 		add_to_chat(123,'Blocking Warp2 on self, use Warp instead or disable the SelfWarp2Block state.')
@@ -1116,15 +1116,15 @@ function default_aftercast(spell, spellMap, eventArgs)
 			delayed_cast = ''
 			delayed_target = ''
 		end
-		if state.TreasureMode.value ~= 'None' and state.DefenseMode.value == 'None' and spell.target.type == 'MONSTER' and not info.tagged_mobs[spell.target.id] then
+		if state.TreasureMode and state.TreasureMode.value ~= 'None' and state.DefenseMode.value == 'None' and spell.target and spell.target.type == 'MONSTER' and not info.tagged_mobs[spell.target.id] then
 			info.tagged_mobs[spell.target.id] = os.time()
-			if player.target.id == spell.target.id and state.th_gear_is_locked then
+			if player.target and player.target.id == spell.target.id and state.th_gear_is_locked then
 				unlock_TH()
 			end
 		end
 		if is_nuke(spell, spellMap) then
 			if state.MagicBurstMode.value == 'Single' then state.MagicBurstMode:reset() end
-			if state.ElementalWheel.value and (spell.skill == 'Elemental Magic' or spellMap:contains('ElementalNinjutsu')) then
+			if state.ElementalWheel.value and (spell.skill == 'Elemental Magic' or (spellMap and spellMap:contains('ElementalNinjutsu'))) then
 				state.ElementalMode:cycle()
 				local startindex = state.ElementalMode.index
 				while (state.ElementalMode.value == 'Light' or state.ElementalMode.value == 'Dark') do
@@ -1364,7 +1364,7 @@ end
 -- Function to wrap logic for equipping gear on aftercast, status change, or user update.
 -- @param status : The current or new player status that determines what sort of gear to equip.
 function equip_gear_by_status(playerStatus, petStatus)
-    if _global.debug_mode then add_to_chat(123,'Debug: Equip gear for status ['..tostring(status)..'], HP='..tostring(player.hp)) end
+    if _settings and _settings.debug_mode then add_to_chat(123,'Debug: Equip gear for status ['..tostring(playerStatus)..'], HP='..tostring(player.hp)) end
 	if player.hp > 0 then
 		playerStatus = playerStatus or player.status or 'Idle'
 		-- If status not defined, treat as idle.
@@ -1507,7 +1507,7 @@ function get_idle_set(petStatus)
 
 	idleSet = apply_passive(idleSet)
 	
-	if state.Capacity.value then 
+	if state.Capacity.value and sets.Capacity then 
 		idleSet = set_combine(idleSet, sets.Capacity)
 	end
 	
@@ -1515,18 +1515,18 @@ function get_idle_set(petStatus)
     idleSet = apply_kiting(idleSet)
 	
 	if silent_check_disable() and state.DefenseMode.value == 'None' then
-		if state.IdleMode.value:contains('MDT') and sets.defense.MDT then
+		if state.IdleMode.value:contains('MDT') and sets.defense and sets.defense.MDT then
 			idleSet = set_combine(idleSet, sets.defense.MDT)
-		elseif sets.defense.PDT then
+		elseif sets.defense and sets.defense.PDT then
 			idleSet = set_combine(idleSet, sets.defense.PDT)
 		end
 	end
 	
-	if (buffactive.sleep or buffactive.Lullaby) and (player.main_job == 'SMN' and pet.isvalid) then
+	if (buffactive.sleep or buffactive.Lullaby) and (player.main_job == 'SMN' and pet.isvalid) and sets.buff and sets.buff.Sleep then
 		idleSet = set_combine(idleSet, sets.buff.Sleep)
 	end
 	
-    if buffactive.doom then
+    if buffactive.doom and sets.buff and sets.buff.Doom then
         idleSet = set_combine(idleSet, sets.buff.Doom)
     end
 
@@ -1601,7 +1601,7 @@ function get_melee_set()
 	
 	meleeSet = apply_passive(meleeSet)
 	
-	if state.Capacity.value == true then 
+	if state.Capacity.value == true and sets.Capacity then 
 		meleeSet = set_combine(meleeSet, sets.Capacity)
 	end
 	
@@ -1609,9 +1609,9 @@ function get_melee_set()
     meleeSet = apply_kiting(meleeSet)
 	
 	if silent_check_disable() and state.DefenseMode.value == 'None' then
-		if state.HybridMode.value:contains('MDT') and sets.defense.MDT then
+		if state.HybridMode.value:contains('MDT') and sets.defense and sets.defense.MDT then
 			meleeSet = set_combine(meleeSet, sets.defense.MDT)
-		elseif sets.defense.PDT then
+		elseif sets.defense and sets.defense.PDT then
 			meleeSet = set_combine(meleeSet, sets.defense.PDT)
 		end
 	end
@@ -1620,11 +1620,11 @@ function get_melee_set()
         meleeSet = set_combine(meleeSet, sets.Reive)
     end
 	
-	if (buffactive.sleep or buffactive.Lullaby) and sets.buff.Sleep then
+	if (buffactive.sleep or buffactive.Lullaby) and sets.buff and sets.buff.Sleep then
         meleeSet = set_combine(meleeSet, sets.buff.Sleep)
     end
 	
-	if buffactive.doom then
+	if buffactive.doom and sets.buff and sets.buff.Doom then
         meleeSet = set_combine(meleeSet, sets.buff.Doom)
     end
 	
@@ -1763,7 +1763,7 @@ function get_midcast_set(spell, spellMap)
     local cat
 
     if spell.action_type == 'Ranged Attack' then
-        cat = (sets.precast.RangedAttack and 'RangedAttack') or 'RA'
+        cat = (sets.midcast.RangedAttack and 'RangedAttack') or 'RA'
     elseif spell.action_type == 'Item' then
         cat = 'Item'
     end
@@ -1956,7 +1956,7 @@ end
 
 --Apply a set for special modes where we are engaged or idle, that still allows swapping for other more important things.
 function apply_passive(baseSet)
-    if state.Passive.value ~= 'None' then
+    if state.Passive.value ~= 'None' and sets.passive and sets.passive[state.Passive.value] then
 		baseSet = set_combine(baseSet, sets.passive[state.Passive.value])
 	end
 	
@@ -2305,7 +2305,7 @@ function pet_change(pet, gain)
         user_job_pet_change(pet, gain, eventArgs)
     end
 	
-    if user_pet_change and not not eventArgs.handled then
+    if user_pet_change and not eventArgs.handled then
         user_pet_change(pet, gain, eventArgs)
     end
 	
@@ -2343,7 +2343,7 @@ end
 -- This is a debugging function that will print the accumulated set selection
 -- breadcrumbs for the default selected set for any given action stage.
 function display_breadcrumbs(spell, spellMap, action)
-    if not _settings.debug_mode then
+    if not (_settings and _settings.debug_mode) then
         return
     end
     
