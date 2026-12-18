@@ -2,14 +2,17 @@
 -- Weapon-mode option values must stay single-word (spaces/apostrophes break the console
 -- status bar display) -- real item names are looked up from the short token instead.
 main_weapon_items = {
-    Naegling = "Naegling",
-    Tauret = "Tauret"
+    Twashtar = "Twashtar",
+    Tauret = "Tauret",
+    Naegling = "Naegling"
 }
+
 off_weapon_items = {
     GletisKnife = "Gleti's Knife",
     Tauret = "Tauret",
     Sandung = "Sandung"
 }
+
 ranged_weapon_items = {
     Wingcutter = "Wingcutter"
 }
@@ -24,9 +27,27 @@ end
 -- Job setup.
 function job_setup()
     -- Weapon states need real options, otherwise .value is nil.
-    state.MainWeapon   = M{['description']='Main Weapon',   'None', 'Naegling', 'Tauret'}
-    state.OffWeapon    = M{['description']='Off Weapon',    'None', 'GletisKnife', 'Tauret', 'Sandung'}
-    state.RangedWeapon = M{['description']='Ranged Weapon', 'None', 'Wingcutter'}
+    state.MainWeapon = M{
+        ['description']='Main Weapon',
+        'None',
+        'Twashtar',
+        'Tauret',
+        'Naegling'
+    }
+
+    state.OffWeapon = M{
+        ['description']='Off Weapon',
+        'None',
+        'GletisKnife',
+        'Tauret',
+        'Sandung'
+    }
+
+    state.RangedWeapon = M{
+        ['description']='Ranged Weapon',
+        'None',
+        'Wingcutter'
+    }
 
     state.Buff['Sneak Attack'] = buffactive['Sneak Attack'] or false
     state.Buff['Trick Attack'] = buffactive['Trick Attack'] or false
@@ -43,9 +64,33 @@ function job_setup()
     autofood = 'Soy Ramen'
 
     update_melee_groups()
+
     init_job_states(
-        {"Capacity","AutoRuneMode","AutoTrustMode","AutoNukeMode","AutoWSMode","AutoShadowMode","AutoFoodMode","AutoStunMode","AutoDefenseMode"},
-        {"AutoBuffMode","MainWeapon","OffWeapon","RangedWeapon","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode","TreasureMode"}
+        {
+            "Capacity",
+            "AutoRuneMode",
+            "AutoTrustMode",
+            "AutoNukeMode",
+            "AutoWSMode",
+            "AutoShadowMode",
+            "AutoFoodMode",
+            "AutoStunMode",
+            "AutoDefenseMode"
+        },
+        {
+            "AutoBuffMode",
+            "MainWeapon",
+            "OffWeapon",
+            "RangedWeapon",
+            "OffenseMode",
+            "WeaponskillMode",
+            "IdleMode",
+            "Passive",
+            "RuneElement",
+            "ElementalMode",
+            "CastingMode",
+            "TreasureMode"
+        }
     )
 end
 
@@ -83,15 +128,36 @@ function apply_weapon_selection(baseSet)
     if main then
         baseSet = set_combine(baseSet, {main = main})
     end
+
     local sub = get_weapon_item(state.OffWeapon, off_weapon_items)
     if sub then
         baseSet = set_combine(baseSet, {sub = sub})
     end
+
     local range = get_weapon_item(state.RangedWeapon, ranged_weapon_items)
     if range then
-        baseSet = set_combine(baseSet, {range = range, ammo = empty})
+        baseSet = set_combine(baseSet, {
+            range = range,
+            ammo = empty
+        })
     end
+
     return baseSet
+end
+
+-- Selects fallback melee ammo based on the Bard buff Mambo.
+-- This is used only when the selected gear set has no explicit ammo.
+-- Wingcutter selection reserves the ranged/ammo slots and disables this fallback.
+function get_smart_melee_ammo()
+    if mode_active(state.RangedWeapon) then
+        return nil
+    end
+
+    if buffactive['Mambo'] then
+        return 'Coiste Bodhar'
+    end
+
+    return 'Crepuscular Pebble'
 end
 
  -------------------
@@ -102,6 +168,7 @@ function job_filtered_action(spell, eventArgs)
     if spell.type == 'WeaponSkill' then
         local available_ws =
             S(windower.ffxi.get_abilities().weapon_skills)
+
         -- WS 112 is Double Thrust, meaning a Spear is equipped.
         if available_ws:contains(32) then
             if spell.english == "Rudra's Storm" then
@@ -125,22 +192,26 @@ function job_precast(spell, spellMap, eventArgs)
     -- SATA -> Assassin's Charge chain
     if spell.type == 'WeaponSkill'
         and mode_is(state.SATAMode, true) then
+
         local abil_recasts =
             windower.ffxi.get_ability_recasts()
 
         if not buffactive['Sneak Attack'] then
             local sa_id =
                 get_ability_recast_id_by_name('Sneak Attack')
+
             if sa_id
                 and abil_recasts[sa_id] < latency then
                 eventArgs.cancel = true
                 cancel_spell()
+
                 windower.chat.input(
                     '/ja "Sneak Attack" <me>'
                 )
+
                 windower.chat.input:schedule(
                     1,
-                    '/ws "'..spell.english..'" '..spell.target.raw..''
+                    '/ws "'..spell.english..'" '..spell.target.raw
                 )
                 return
             end
@@ -149,16 +220,19 @@ function job_precast(spell, spellMap, eventArgs)
         if not buffactive['Trick Attack'] then
             local ta_id =
                 get_ability_recast_id_by_name('Trick Attack')
+
             if ta_id
                 and abil_recasts[ta_id] < latency then
                 eventArgs.cancel = true
                 cancel_spell()
+
                 windower.chat.input(
                     '/ja "Trick Attack" <me>'
                 )
+
                 windower.chat.input:schedule(
                     1,
-                    '/ws "'..spell.english..'" '..spell.target.raw..''
+                    '/ws "'..spell.english..'" '..spell.target.raw
                 )
                 return
             end
@@ -168,20 +242,25 @@ function job_precast(spell, spellMap, eventArgs)
     -- Assassin's Charge before weapon skills.
     if spell.type == 'WeaponSkill'
         and not buffactive["Assassin's Charge"] then
+
         local abil_recasts =
             windower.ffxi.get_ability_recasts()
+
         local ac_id =
             get_ability_recast_id_by_name("Assassin's Charge")
+
         if ac_id
             and abil_recasts[ac_id] < latency then
             eventArgs.cancel = true
             cancel_spell()
+
             windower.chat.input(
                 '/ja "Assassin\'s Charge" <me>'
             )
+
             windower.chat.input:schedule(
                 1,
-                '/ws "'..spell.english..'" '..spell.target.raw..''
+                '/ws "'..spell.english..'" '..spell.target.raw
             )
             return
         end
@@ -194,6 +273,7 @@ function job_post_precast(spell, spellMap, eventArgs)
             or spell.english == 'Cyclone')
             and mode_active(state.TreasureMode)
             and sets.TreasureHunter then
+
             equip(sets.TreasureHunter)
             return
         end
@@ -202,20 +282,24 @@ function job_post_precast(spell, spellMap, eventArgs)
             standardize_set(
                 get_precast_set(spell, spellMap)
             )
+
         local wsacc = check_ws_acc()
 
         if WSset.ear1 == "Moonshade Earring"
             or WSset.ear2 == "Moonshade Earring" then
+
             -- Replace Moonshade Earring if we're at cap TP.
             if get_effective_player_tp(spell, WSset) > 3200 then
                 if wsacc:contains('Acc')
                     and not state.Buff['Sneak Attack']
                     and not state.Buff['Trick Attack']
                     and sets.AccMaxTP then
+
                     equip(
                         sets.AccMaxTP[spell.english]
                         or sets.AccMaxTP
                     )
+
                 elseif sets.MaxTP then
                     equip(
                         sets.MaxTP[spell.english]
@@ -227,6 +311,7 @@ function job_post_precast(spell, spellMap, eventArgs)
 
         if mode_is(state.AmbushMode, true)
             and sets.Ambush then
+
             if state.Buff['Sneak Attack'] == false
                 and state.Buff['Trick Attack'] == false then
                 equip(sets.Ambush)
@@ -237,6 +322,7 @@ function job_post_precast(spell, spellMap, eventArgs)
     if spell.english == 'Sneak Attack'
         or spell.english == 'Trick Attack'
         or spell.type == 'WeaponSkill' then
+
         if th_sata_active() and sets.TreasureHunter then
             equip(sets.TreasureHunter)
         end
@@ -247,6 +333,7 @@ function job_post_midcast(spell, spellMap, eventArgs)
     if mode_active(state.TreasureMode)
         and spell.action_type == 'Ranged Attack'
         and sets.TreasureHunter then
+
         equip(sets.TreasureHunter)
     end
 end
@@ -256,6 +343,7 @@ function job_aftercast(spell, spellMap, eventArgs)
     -- Turn those state vars off before default gearing is attempted.
     if spell.type == 'WeaponSkill'
         and not spell.interrupted then
+
         state.Buff['Sneak Attack'] = false
         state.Buff['Trick Attack'] = false
         state.Buff['Feint'] = false
@@ -275,27 +363,30 @@ function job_buff_change(buff, gain)
     -- Sel-Include.lua handles the user_buff_change dispatch.
     -- Do not call user_buff_change() here or it will fire twice.
     update_melee_groups()
+
+    -- Mambo changes the smart melee ammo. Re-equip so the fallback
+    -- changes immediately, unless a selected gear set specifies ammo.
+    if buff == 'Mambo' and player then
+        handle_equipping_gear(player.status)
+    end
 end
 
 -- User code that supplements standard library decisions.
 function get_custom_wsmode(spell, spellMap, defaut_wsmode)
     local wsmode
+
     if state.Buff['Sneak Attack'] then
         wsmode = 'SA'
     end
+
     if state.Buff['Trick Attack'] then
         wsmode = (wsmode or '') .. 'TA'
     end
+
     return wsmode
 end
 
 -- Weapon lock enforcement.
---
--- The normal idle/melee customization puts the selected weapons into the set.
--- This function is an additional final enforcement step.
---
--- GearSwap can subsequently process another equipment update, so we explicitly
--- re-equip the selected weapons here after the normal gear handling has happened.
 function enforce_weapon_locks()
     local main = get_weapon_item(state.MainWeapon, main_weapon_items)
     if main then
@@ -309,19 +400,19 @@ function enforce_weapon_locks()
 
     local range = get_weapon_item(state.RangedWeapon, ranged_weapon_items)
     if range then
-        equip({range = range, ammo = empty})
+        equip({
+            range = range,
+            ammo = empty
+        })
     end
 end
 
 -- Called any time we attempt to handle automatic gear equips.
 function job_handle_equipping_gear(playerStatus, eventArgs)
-    -- Check for SATA when equipping gear.
     check_buff('Sneak Attack', eventArgs)
     check_buff('Trick Attack', eventArgs)
 
-    -- IMPORTANT:
     -- Re-apply the selected weapon locks LAST.
-    -- This prevents the normal gear set from replacing the selected weapons.
     enforce_weapon_locks()
 end
 
@@ -337,22 +428,39 @@ function job_customize_melee_set(meleeSet)
     -- Ambush mode.
     if mode_is(state.AmbushMode, true)
         and sets.Ambush then
+
         meleeSet = set_combine(meleeSet, sets.Ambush)
     end
 
     -- Full-time Treasure Hunter.
     if mode_is(state.TreasureMode, 'Fulltime')
         and sets.TreasureHunter then
+
         meleeSet = set_combine(meleeSet, sets.TreasureHunter)
     end
 
     -- Extra melee modes.
     if mode_is(state.ExtraMeleeMode, 'Suppa') and sets.Suppa then
         meleeSet = set_combine(meleeSet, sets.Suppa)
+
     elseif mode_is(state.ExtraMeleeMode, 'DWMax') and sets.DWMax then
         meleeSet = set_combine(meleeSet, sets.DWMax)
+
     elseif mode_is(state.ExtraMeleeMode, 'Parry') and sets.Parry then
         meleeSet = set_combine(meleeSet, sets.Parry)
+    end
+
+    -- Explicit ammo in the selected gear set always wins.
+    -- Only use the Mambo-sensitive ammo when no set has specified ammo.
+    -- Wingcutter selection is excluded because it reserves the ranged/ammo slots.
+    if meleeSet.ammo == nil then
+        local smart_ammo = get_smart_melee_ammo()
+
+        if smart_ammo then
+            meleeSet = set_combine(meleeSet, {
+                ammo = smart_ammo
+            })
+        end
     end
 
     return meleeSet
@@ -423,9 +531,11 @@ function check_buff(buff_name, eventArgs)
             (sets.buff and sets.buff[buff_name])
             or {}
         )
+
         if th_sata_active() and sets.TreasureHunter then
             equip(sets.TreasureHunter)
         end
+
         if eventArgs then
             eventArgs.handled = true
         end
@@ -435,8 +545,10 @@ end
 function update_melee_groups()
     if player and player.equipment and player.equipment.main then
         classes.CustomMeleeGroups:clear()
+
         if player.equipment.main == "Vajra"
             and state.Buff['Aftermath: Lv.3'] then
+
             classes.CustomMeleeGroups:append('AM')
         end
     end
@@ -448,6 +560,7 @@ function th_action_check(category, param)
         or (category == 3 and param == 30)
         or (category == 6 and info.default_ja_ids:contains(param))
         or (category == 14 and info.default_u_ja_ids:contains(param)) then
+
         return true
     end
 end

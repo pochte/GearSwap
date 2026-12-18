@@ -681,7 +681,6 @@ function init_gear_sets()
     sets.idle = {
         main = "Daybreak",
         sub = "Archduke's Shield",
-        ammo = "Crepuscular Pebble",
         head = Me.RDM.AF.head,
         body = Me.RDM.Emp.body,
         legs = "Carmine Cuisses +1",
@@ -792,7 +791,6 @@ function init_gear_sets()
         waist = "Sailfi Belt +1",
         legs = "Malignance Tights",
         feet = "Malignance Boots",
-        ammo = "Crepuscular Pebble",
         range = empty,
     }
 

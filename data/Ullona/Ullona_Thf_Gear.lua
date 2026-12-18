@@ -7,21 +7,42 @@
 Me = Me or {}
 
 Me.THF = {
-    AF = { -- Plunderer's (Artifact)
-        head = "Plunderer's Bonnet",
-        hands = "Plunderer's Armlets +1",
-        legs = "Plunderer's Culottes +1",
-        feet = "Plunderer's Poulaines",
-    },
-
-    Rel = { -- Pillager's (Relic)
+    AF = { -- Pillager's (Artifact)
+        -- Current pieces are already serving their intended JA roles.
+        -- No urgent upgrades identified for the current sets.
+        --
+        -- Pillager's Vest: Hide utility.
+        -- Pillager's Armlets: Steal / Trick Attack utility.
+        -- Pillager's Culottes: Steal utility.
+        -- Pillager's Poulaines: Flee utility.
         body = "Pillager's Vest +1",
         hands = "Pillager's Armlets +1",
         legs = "Pillager's Culottes +1",
         feet = "Pillager's Poulaines +1",
     },
 
+    Rel = { -- Plunderer's (Relic)
+        -- HIGH PRIORITY:
+        -- Plunderer's Armlets +1 -> +3.
+        -- +1 provides TH+3.
+        -- +2 still provides TH+3.
+        -- +3 increases this to TH+4.
+        --
+        -- Other pieces are primarily job-ability utility.
+        -- Upgrade those as desired, but the Armlets are the
+        -- important Treasure Hunter upgrade.
+        head = "Plunderer's Bonnet",
+        hands = "Plunderer's Armlets +1",
+        legs = "Plunderer's Culottes +1",
+        feet = "Plunderer's Poulaines",
+    },
+
     Emp = { -- Skulker's (Empyrean)
+        -- Bonnet +3: complete.
+        -- Vest +2: +3 is optional, not a priority.
+        -- Armlets +2: +3 is a situational Sneak Attack upgrade.
+        -- Culottes +3: complete.
+        -- Poulaines +3: complete; retain for Treasure Hunter.
         head = "Skulker's Bonnet +3",
         body = "Skulker's Vest +2",
         hands = "Skulker's Armlets +2",
@@ -40,7 +61,7 @@ function user_job_setup()
     state.MagicalDefenseMode:options('MDT')
     state.ResistDefenseMode:options('MEVA')
 
-    state.MainWeapon:options('None','Naegling','Tauret')
+    state.MainWeapon:options('None','Twashtar','Tauret','Naegling')
     state.OffWeapon:options('None','GletisKnife','Tauret','Sandung')
     state.RangedWeapon:options('None','Wingcutter')
 
@@ -90,14 +111,14 @@ function init_gear_sets()
     -- SPECIAL SETS
 
     sets.TreasureHunter = {
-        hands=Me.THF.AF.hands,
+        hands=Me.THF.Rel.hands,
         feet=Me.THF.Emp.feet,
         waist="Chaac Belt",
         ammo="Perfect Lucky Egg"
     }
 
     sets.Kiting = {
-        feet=Me.THF.Rel.feet,
+        feet=Me.THF.AF.feet,
         waist="Platinum Moogle Belt"
     }
 
@@ -111,7 +132,7 @@ function init_gear_sets()
 
     sets.buff['Trick Attack'] = {
         back="Toutatis's Cape",
-        hands=Me.THF.Rel.hands
+        hands=Me.THF.AF.hands
     }
 
     -- EXTRA MELEE
@@ -141,7 +162,7 @@ function init_gear_sets()
         ring2="Meghanada Ring",
         waist="Sailfi Belt +1",
         legs="SV Loincloth +1",
-        feet=Me.THF.AF.feet,
+        feet=Me.THF.Rel.feet,
         ammo="Perfect Lucky Egg"
     }
 
@@ -164,11 +185,11 @@ function init_gear_sets()
     }
 
     sets.precast.JA['Flee'] = {
-        feet=Me.THF.Rel.feet
+        feet=Me.THF.AF.feet
     }
 
     sets.precast.JA['Hide'] = {
-        body=Me.THF.Rel.body
+        body=Me.THF.AF.body
     }
 
     sets.precast.JA['Conspirator'] = {
@@ -180,13 +201,13 @@ function init_gear_sets()
     }
 
     sets.precast.JA['Steal'] = {
-        legs=Me.THF.Rel.legs,
-        feet=Me.THF.Rel.feet,
-        hands=Me.THF.Rel.hands
+        legs=Me.THF.AF.legs,
+        feet=Me.THF.AF.feet,
+        hands=Me.THF.AF.hands
     }
 
     sets.precast.JA['Mug'] = {
-        head=Me.THF.AF.head
+        head=Me.THF.Rel.head
     }
 
     sets.precast.JA['Despoil'] = {
@@ -195,11 +216,11 @@ function init_gear_sets()
     }
 
     sets.precast.JA['Perfect Dodge'] = {
-        hands=Me.THF.AF.hands
+        hands=Me.THF.Rel.hands
     }
 
     sets.precast.JA['Feint'] = {
-        legs=Me.THF.AF.legs
+        legs=Me.THF.Rel.legs
     }
 
     sets.precast.JA["Assassin's Charge"] = {}
@@ -260,8 +281,23 @@ function init_gear_sets()
         waist="Null Belt"
     })
 
+    -- =====================================================
     -- WEAPONSKILLS - GENERAL
-    -- Nyame assumed Path B Rank 15.
+    --
+    -- Nyame is Path B:
+    --   Helm / Mail / Gauntlets / Sollerets: Rank 15
+    --   Flanchard: Rank 20
+    --
+    -- Toutatis's Cape:
+    --   DEX +22
+    --   Accuracy +20
+    --   Attack +20
+    --   Weapon Skill Damage +10%
+    --
+    -- Oshasha's Treatise is the general WS ammunition.
+    -- Crepuscular Pebble is an alternative when physical
+    -- damage limit is reached.
+    -- =====================================================
 
     sets.precast.WS = {
         head="Nyame Helm",
@@ -327,10 +363,19 @@ function init_gear_sets()
     sets.MaxTP = {}
     sets.AccMaxTP = {}
 
+    -- =====================================================
     -- DEDICATED WEAPONSKILL SETS
-    -- Built only from equipment present in your supplied file.
+    -- =====================================================
 
-    -- Rudra's Storm: DEX/WSD-oriented single-hit WS.
+    -- RUDRA'S STORM
+    --
+    -- Single-hit DEX-based WS.
+    -- Priorities: DEX, WSD, attack and accuracy.
+    -- Cape is particularly strong here.
+    --
+    -- Oshasha is the baseline ammo. Crepuscular Pebble
+    -- can be substituted when damage is hitting the cap.
+
     sets.precast.WS["Rudra's Storm"] = set_combine(sets.precast.WS, {
         head="Nyame Helm",
         body="Nyame Mail",
@@ -339,11 +384,22 @@ function init_gear_sets()
         feet="Nyame Sollerets",
         neck="Fotia Gorget",
         waist="Fotia Belt",
+        ear1="Moonshade Earring",
+        ear2="Ishvara Earring",
         ring1="Cornelia's Ring",
-        ring2="Rufescent Ring"
+        ring2="Rufescent Ring",
+        back="Toutatis's Cape",
+        ammo="Oshasha's Treatise"
     })
 
-    -- Evisceration: critical hit / multi-hit focus.
+    -- EVISCERATION
+    --
+    -- Five-hit critical WS.
+    -- Mummu +2 supplies substantial critical-hit rate.
+    -- DEX, accuracy and critical damage are important.
+    -- WSD only affects the first hit, so it is not the
+    -- primary focus of this set.
+
     sets.precast.WS["Evisceration"] = set_combine(sets.precast.WS, {
         head="Mummu Bonnet +2",
         body="Mummu Jacket +2",
@@ -355,10 +411,18 @@ function init_gear_sets()
         ear1="Sherida Earring",
         ear2="Cessance Earring",
         ring1="Mars's Ring",
-        ring2="Meghanada Ring"
+        ring2="Meghanada Ring",
+        back="Toutatis's Cape",
+        ammo="Coiste Bodhar"
     })
 
-    -- Savage Blade: physical WSD/attack focused.
+    -- SAVAGE BLADE
+    --
+    -- Physical WSD WS.
+    -- Cornelia's Ring is retained for its WSD +10%.
+    -- Nyame Path B and Toutatis's Cape add further WSD.
+    -- Fotia pieces are retained for their fTP bonus.
+
     sets.precast.WS["Savage Blade"] = set_combine(sets.precast.WS, {
         head="Nyame Helm",
         body="Nyame Mail",
@@ -367,11 +431,20 @@ function init_gear_sets()
         feet="Nyame Sollerets",
         neck="Fotia Gorget",
         waist="Fotia Belt",
+        ear1="Moonshade Earring",
+        ear2="Ishvara Earring",
         ring1="Cornelia's Ring",
-        ring2="Rufescent Ring"
+        ring2="Rufescent Ring",
+        back="Toutatis's Cape",
+        ammo="Oshasha's Treatise"
     })
 
-    -- Mandalic Stab: single-hit physical WS.
+    -- MANDALIC STAB
+    --
+    -- Single-hit DEX-based physical WS.
+    -- Priorities: DEX, WSD, attack and accuracy.
+    -- Cornelia's Ring and the augmented cape are retained.
+
     sets.precast.WS["Mandalic Stab"] = set_combine(sets.precast.WS, {
         head="Nyame Helm",
         body="Nyame Mail",
@@ -380,26 +453,45 @@ function init_gear_sets()
         feet="Nyame Sollerets",
         neck="Fotia Gorget",
         waist="Fotia Belt",
+        ear1="Moonshade Earring",
+        ear2="Ishvara Earring",
         ring1="Cornelia's Ring",
-        ring2="Rufescent Ring"
+        ring2="Rufescent Ring",
+        back="Toutatis's Cape",
+        ammo="Oshasha's Treatise"
     })
 
-    -- Exenterator: multi-hit AGI WS.
+    -- EXENTERATOR
+    --
+    -- Four-hit AGI-based physical WS.
+    -- Nyame is used as the baseline for its WSD and attack.
+    -- The Cape contributes WSD, accuracy and attack.
+    -- Coiste Bodhar adds attack and a chance for an extra hit.
+
     sets.precast.WS["Exenterator"] = set_combine(sets.precast.WS, {
-        head="Mummu Bonnet +2",
-        body="Mummu Jacket +2",
-        hands="Mummu Wrists +2",
-        legs="Mummu Kecks +2",
-        feet="Mummu Gamashes +2",
+        head="Nyame Helm",
+        body="Nyame Mail",
+        hands="Nyame Gauntlets",
+        legs="Nyame Flanchard",
+        feet="Nyame Sollerets",
         neck="Fotia Gorget",
         waist="Fotia Belt",
-        ear1="Sherida Earring",
-        ear2="Cessance Earring",
-        ring1="Mars's Ring",
-        ring2="Meghanada Ring"
+        ear1="Moonshade Earring",
+        ear2="Ishvara Earring",
+        ring1="Cornelia's Ring",
+        ring2="Meghanada Ring",
+        back="Toutatis's Cape",
+        ammo="Coiste Bodhar"
     })
 
-    -- Aeolian Edge: magic WS.
+    -- AEOLIAN EDGE
+    --
+    -- Single-hit magical WS.
+    -- Physical damage limit does not benefit this WS.
+    -- Priorities: INT, MAB, WSD and magic accuracy.
+    -- Sanctity Necklace is used instead of Fotia Gorget.
+    -- Cornelia's Ring and Toutatis's Cape provide WSD.
+
     sets.precast.WS["Aeolian Edge"] = set_combine(sets.precast.WS, {
         head="Nyame Helm",
         body="Nyame Mail",
@@ -408,8 +500,12 @@ function init_gear_sets()
         feet="Nyame Sollerets",
         neck="Sanctity Necklace",
         waist="Fotia Belt",
+        ear1="Moonshade Earring",
+        ear2="Ishvara Earring",
         ring1="Cornelia's Ring",
-        ring2="Murky Ring"
+        ring2="Rufescent Ring",
+        back="Toutatis's Cape",
+        ammo="Oshasha's Treatise"
     })
 
     -- MIDCAST
@@ -422,6 +518,9 @@ function init_gear_sets()
 
     -- MELEE SETS
 
+    -- No ammo specified here: THF.lua supplies the
+    -- Mambo-sensitive fallback when no selected overlay
+    -- defines its own ammunition.
     sets.engaged = {
         head=Me.THF.Emp.head,
         feet="Malignance Boots",
@@ -434,8 +533,7 @@ function init_gear_sets()
         ring2="Epona's Ring",
         back="Toutatis's Cape",
         waist="Sailfi Belt +1",
-        legs="Malignance Tights",
-        ammo="Crepuscular Pebble"
+        legs="Malignance Tights"
     }
 
     sets.engaged.SomeAcc = set_combine(sets.engaged, {
@@ -502,7 +600,7 @@ function init_gear_sets()
 
     -- DEFENSE SETS
 
-    -- Physical defense: retain Gleti's Mask for PDT.
+    -- Physical defense: retain Crepuscular Pebble for DT.
     sets.defense.PDT = {
         ammo="Crepuscular Pebble",
         head="Gleti's Mask",
@@ -519,7 +617,7 @@ function init_gear_sets()
         feet="Malignance Boots"
     }
 
-    -- Magic defense: Malignance Chapeau for DT and magic evasion.
+    -- Magic defense: Crepuscular Pebble for DT.
     sets.defense.MDT = {
         ammo="Crepuscular Pebble",
         head="Malignance Chapeau",
@@ -536,7 +634,7 @@ function init_gear_sets()
         feet="Malignance Boots"
     }
 
-    -- Magic evasion: Malignance Chapeau.
+    -- Magic evasion: Crepuscular Pebble for DT.
     sets.defense.MEVA = {
         ammo="Crepuscular Pebble",
         head="Malignance Chapeau",

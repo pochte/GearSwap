@@ -32,7 +32,7 @@ Me.DNC = {
         hands = "Maculele Bangles +1",
         legs = "Maculele Tights +1",
         feet = "Maculele Toe Shoes +1",
-        ear= "Maculele Earring +1"
+        ear = "Maculele Earring +1"
     },
 }
 
@@ -405,6 +405,7 @@ function init_gear_sets()
     -- IDLE & DEFENSE SETS
 
     sets.resting = {}
+
     sets.ExtraRegen = {
         waist="Null Belt"
     }
@@ -478,9 +479,9 @@ function init_gear_sets()
     }
 
     -- ENGAGED SETS
+    -- Ammo intentionally omitted: SmartAmmo handles melee ammo.
 
     sets.engaged = {
-        ammo="Crepuscular Pebble",
         head="Malignance Chapeau",
         neck="Anu Torque",
         ear1="Sherida Earring",

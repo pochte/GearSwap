@@ -1,8 +1,10 @@
+
 -- DNC.lua
 -- Weapon-mode option values stay single-word for console status bar compatibility;
 -- real item names are resolved via main_weapon_items and off_weapon_items.
 
 main_weapon_items = {
+    Twashtar = "Twashtar",
     Tauret = "Tauret",
     Naegling = "Naegling"
 }
@@ -15,14 +17,16 @@ off_weapon_items = {
 
 -- Initialization function for this job file.
 function get_sets()
-    -- Load and initialize the include file.
+    -- Load and initialize the include files.
     include('Sel-Include.lua')
     include('Ullona-shortcuts')
+    include('libs/smartammo.lua')
 end
 
--- Setup vars that are user-independent. state.Buff vars initialized here will automatically be tracked.
+-- Setup vars that are user-independent.
+-- state.Buff vars initialized here will automatically be tracked.
 function job_setup()
-    state.MainWeapon = M{['description']='Main Weapon', 'None', 'Tauret', 'Naegling'}
+    state.MainWeapon = M{['description']='Main Weapon', 'None', 'Twashtar', 'Tauret', 'Naegling'}
     state.OffWeapon  = M{['description']='Off Weapon',  'None', 'GletisKnife', 'Tauret', 'Sandung'}
 
     state.Buff['Climactic Flourish'] = buffactive['Climactic Flourish'] or false
@@ -67,9 +71,9 @@ function job_setup()
     )
 end
 
- -------------------
+-------------------
 -- Nil-safe weapon helpers
- -------------------
+-------------------
 
 function get_weapon_item(mode, items)
     if mode and mode.value and mode.value ~= 'None' then
@@ -91,10 +95,12 @@ function apply_weapon_selection(baseSet)
     if main then
         baseSet = set_combine(baseSet, {main = main})
     end
+
     local sub = get_weapon_item(state.OffWeapon, off_weapon_items)
     if sub then
         baseSet = set_combine(baseSet, {sub = sub})
     end
+
     return baseSet
 end
 
@@ -110,9 +116,9 @@ function enforce_weapon_locks()
     end
 end
 
- -------------------
+-------------------
 -- Job-specific hooks for standard casting events.
- -------------------
+-------------------
 
 function job_filtered_action(spell, eventArgs)
 end
@@ -120,30 +126,35 @@ end
 function job_precast(spell, spellMap, eventArgs)
     if spell.type == 'WeaponSkill' and state.AutoBuffMode.value ~= 'Off' and player.tp > (999 + step_cost()) then
         local abil_recasts = windower.ffxi.get_ability_recasts()
+
         if under3FMs() and abil_recasts[220] < latency and (abil_recasts[236] < latency or state.Buff['Presto']) and player.status == 'Engaged' then
             eventArgs.cancel = true
             windower.send_command('gs c step')
             windower.chat.input:schedule(2.3, '/ws "'..spell.english..'" '..spell.target.raw..'')
             tickdelay = os.clock() + 4.3
             return
+
         elseif not under3FMs() and not state.Buff['Building Flourish'] and abil_recasts[226] < latency then
             eventArgs.cancel = true
             windower.chat.input('/ja "Climactic Flourish" <me>')
             windower.chat.input:schedule(1, '/ws "'..spell.english..'" '..spell.target.raw..'')
             tickdelay = os.clock() + 1.25
             return
+
         elseif not under3FMs() and not state.Buff['Climactic Flourish'] and abil_recasts[222] < latency then
             eventArgs.cancel = true
             windower.chat.input('/ja "Building Flourish" <me>')
             windower.chat.input:schedule(1, '/ws "'..spell.english..'" '..spell.target.raw..'')
             tickdelay = os.clock() + 1.25
             return
+
         elseif player.sub_job == 'SAM' and player.tp > 1850 and abil_recasts[140] < latency then
             eventArgs.cancel = true
             windower.chat.input('/ja "Sekkanoki" <me>')
             windower.chat.input:schedule(1, '/ws "'..spell.english..'" '..spell.target.raw..'')
             tickdelay = os.clock() + 1.25
             return
+
         elseif player.sub_job == 'SAM' and abil_recasts[134] < latency then
             eventArgs.cancel = true
             windower.chat.input('/ja "Meditate" <me>')
@@ -151,6 +162,7 @@ function job_precast(spell, spellMap, eventArgs)
             tickdelay = os.clock() + 1.25
             return
         end
+
     elseif spell.type == 'Step' and player.main_job_level >= 77 and state.AutoPrestoMode.value and player.tp > 99 and player.status == 'Engaged' and under3FMs() then
         local abil_recasts = windower.ffxi.get_ability_recasts()
 
@@ -190,18 +202,24 @@ function job_aftercast(spell, spellMap, eventArgs)
             if abil_recasts[222] < latency then
                 windower.chat.input:schedule(1.5, '/ja "Reverse Flourish" <me>')
             end
+
         elseif state.UseAltStep.value and spell.english == state[state.CurrentStep.current..'Step'].current then
             state.CurrentStep:cycle()
         end
     end
 end
 
- -------------------
+-------------------
 -- Job-specific hooks for non-casting events.
- -------------------
+-------------------
 
 function job_buff_change(buff, gain)
     update_melee_groups()
+
+    -- Refresh SmartAmmo when Mambo changes.
+    if buff == 'Mambo' then
+        SmartAmmo.refresh()
+    end
 end
 
 function job_update(cmdParams, eventArgs)
@@ -213,7 +231,10 @@ function job_handle_equipping_gear(playerStatus, eventArgs)
 end
 
 function job_customize_idle_set(idleSet)
-    return apply_weapon_selection(idleSet)
+    idleSet = apply_weapon_selection(idleSet)
+
+    -- Idle jobs use Pebble for physical damage reduction.
+    return SmartAmmo.idle(idleSet)
 end
 
 function job_customize_melee_set(meleeSet)
@@ -231,12 +252,16 @@ function job_customize_melee_set(meleeSet)
         if state.Buff['Saber Dance'] and sets.buff['Saber Dance'] then
             meleeSet = set_combine(meleeSet, sets.buff['Saber Dance'])
         end
+
         if state.Buff['Climactic Flourish'] and sets.buff['Climactic Flourish'] then
             meleeSet = set_combine(meleeSet, sets.buff['Climactic Flourish'])
         end
     end
 
-    return meleeSet
+    -- Engaged melee:
+    -- Mambo active = Coiste Bodhar
+    -- Mambo inactive = Crepuscular Pebble
+    return SmartAmmo.engaged(meleeSet, false)
 end
 
 function display_current_job_state(eventArgs)
@@ -248,13 +273,15 @@ function display_current_job_state(eventArgs)
 
     msg = msg .. ': '
     msg = msg .. state.OffenseMode.value
+
     if state.HybridMode.value ~= 'Normal' then
         msg = msg .. '/' .. state.HybridMode.value
     end
+
     msg = msg .. ', WS: ' .. state.WeaponskillMode.value
 
     if state.DefenseMode.value ~= 'None' then
-        msg = msg .. ', Defense: ' .. state.DefenseMode.value .. ' (' .. state[state.DefenseMode.value .. 'DefenseMode'].value .. ')'
+        msg = msg .. ', Defense: ' .. state[state.DefenseMode.value .. 'DefenseMode'].value .. ')'
     end
 
     if state.Kiting.value then
@@ -262,9 +289,11 @@ function display_current_job_state(eventArgs)
     end
 
     msg = msg .. ', [' .. state.MainStep.current
+
     if state.UseAltStep.value == true then
         msg = msg .. '/' .. state.AltStep.current
     end
+
     msg = msg .. ']'
 
     if state.SelectStepTarget and state.SelectStepTarget.value == true then
@@ -275,13 +304,14 @@ function display_current_job_state(eventArgs)
     eventArgs.handled = true
 end
 
- -------------------
+-------------------
 -- User self-commands & utility functions.
- -------------------
+-------------------
 
 function job_self_command(commandArgs, eventArgs)
     if commandArgs[1] == 'step' then
         local doStep = ''
+
         if state.UseAltStep.value == true then
             doStep = state[state.CurrentStep.current..'Step'].current
         else
@@ -333,6 +363,7 @@ function check_buff()
                 windower.chat.input('/ja "Berserk" <me>')
                 tickdelay = os.clock() + 1.1
                 return true
+
             elseif player.sub_job == 'WAR' and not buffactive.Aggressor and abil_recasts[4] < latency then
                 windower.chat.input('/ja "Aggressor" <me>')
                 tickdelay = os.clock() + 1.1
@@ -340,6 +371,7 @@ function check_buff()
             end
         end
     end
+
     return false
 end
 
@@ -351,6 +383,7 @@ function check_dance()
             windower.chat.input('/ja "Saber Dance" <me>')
             tickdelay = os.clock() + 1.1
             return true
+
         elseif state.DanceStance.value == 'Fan Dance' and abil_recasts[224] < latency then
             windower.chat.input('/ja "Fan Dance" <me>')
             tickdelay = os.clock() + 1.1
