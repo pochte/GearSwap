@@ -1,601 +1,720 @@
+-- Ullona_Sch_Gear.lua
+-- SCH gear setup. One item per line.
+-- Built to match Ullona_Cor_Gear.lua central Me.SCH reference style.
+-- i109 set for now: Pedagogy (relic) reforged base, Academic's (AF) reforged base (only the Gown is owned), Arbatel (Empy) +1 (owned, in Storage Slip).
+-- The +1 upgrades for Pedagogy/Academic's are deferred (too expensive for a rarely played job). Each line notes the +3 BIS target.
+-- Argute +2 is the unupgraded relic; once reforged it becomes Pedagogy.
+-- Relic (Pedagogy) = +2, still needs Dynamis for +3.
+-- Items marked "-- get:" are not owned yet.
+
+-- =========================================================
+-- CENTRAL EQUIPMENT REFERENCES
+-- =========================================================
+
+Me = Me or {}
+
+Me.SCH = {
+    AF = { -- Academic's (Artifact)
+        -- Only Gown is currently owned; other pieces are upgrade targets.
+        head  = "Acad. Mortarboard",   -- get: Sublimation head (BIS: Acad. Mortar. +3)
+        body  = "Academic's Gown",     -- owned: Dark Arts +20 at +1 (BIS: Acad. Gown +3)
+        hands = "Acad. Bracers",       -- get: FC+9%, Conserve MP+8 (BIS: Acad. Bracers +3)
+        legs  = "Academic's Pants",    -- get: Light Arts (BIS: Acad. Pants +3)
+        feet  = "Acad. Loafers",       -- get: casting time -12%, MAcc+20 (BIS: Acad. Loafers +3)
+    },
+
+    Rel = { -- Pedagogy / Argute (Relic)
+        head  = "Pedagogy Mortarboard", -- BIS: Peda. M.Board +3
+        body  = "Pedagogy Gown",        -- Enlightenment / Enhancing / Sublimation (BIS: Peda. Gown +3)
+        hands = "Pedagogy Bracers",     -- BIS: Peda. Bracers +3
+        legs  = "Pedagogy Pants",       -- Tabula Rasa / Dark Magic (BIS: Peda. Pants +3)
+        feet  = "Peda. Loafers",        -- FC / Storm / Celerity / Alacrity (BIS: Peda. Loafers +3)
+    },
+
+    Emp = { -- Arbatel (Empyrean)
+        head  = "Arbatel Bonnet +1",    -- Regen / Ebullience / Rapture (BIS: Arbatel Bonnet +3)
+        body  = "Arbatel Gown +1",      -- BIS: Arbatel Gown +3
+        hands = "Arbatel Bracers +1",   -- Myrkr / Dark Magic / Perpetuance / Immanence (BIS: Arbatel Bracers +3)
+        legs  = "Arbatel Pants +1",     -- Enfeebling / Penury / Parsimony (BIS: Arbatel Pants +3)
+        feet  = "Arbatel Loafers +1",   -- Klimaform (BIS: Arbatel Loafers +3)
+        ear   = "Arbatel Earring +1",   -- Elemental Magic / Kaustra
+    },
+}
+
 function user_job_setup()
-	-- Options: Override default values
-    state.OffenseMode:options('Fodder','Normal','Acc','FullAcc')
-	state.HybridMode:options('Normal','DT')
-    state.WeaponskillMode:options('Match','Normal','Acc','FullAcc','Fodder')
-    state.CastingMode:options('Normal','Resistant','Fodder','Proc')
-    state.IdleMode:options('Normal','Sphere','PDT','DTHippo')
-	state.PhysicalDefenseMode:options('PDT')
-	state.MagicalDefenseMode:options('MDT')
-	state.ResistDefenseMode:options('MEVA')
-	state.Weapons:options('Tizalmace','Sequence','None','Almace','MagicWeapons','MeleeClubs','MaccWeapons','HybridWeapons')
+    state.OffenseMode:options('Normal')
+    state.CastingMode:options('Normal', 'Resistant', 'Proc', 'OccultAcumen', '9k')
+    state.IdleMode:options('Normal', 'PDT')
+    state.HybridMode:options('Normal', 'PDT')
+    state.PhysicalDefenseMode:options('PDT')
+    state.MagicalDefenseMode:options('MDT')
+    state.ResistDefenseMode:options('MEVA')
+    state.Weapons:options('None', 'Default', 'Mpaca', 'Daybreak')
 
-    state.ExtraMeleeMode = M{['description']='Extra Melee Mode','None','MP','SuppaBrutal','DWEarrings','DWMax'}
+    -- Nuke cape. Izdubar Mantle until the JSE cape exists.
+    gear.nuke_jse_back = "Izdubar Mantle"
+    -- get: Lugh's Cape {'INT+20','Mag. Acc+20 /Mag. Dmg.+20','"Mag.Atk.Bns."+10'}
 
-	gear.da_jse_back = {name="Rosmerta's Cape",augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Dbl.Atk."+10',}}
-	gear.stp_jse_back = {name="Rosmerta's Cape",augments={'DEX+20','Accuracy+20 Attack+20','Accuracy+10','"Store TP"+10',}}
-	gear.crit_jse_back = {name="Rosmerta's Cape",augments={'DEX+20','Accuracy+20 Attack+20','DEX+10','Crit.hit rate+10',}}
-	gear.wsd_jse_back = {name="Rosmerta's Cape",augments={'STR+20','Accuracy+20 Attack+20','STR+10','Weapon skill damage +10%',}}
-	gear.nuke_jse_back = {name="Rosmerta's Cape",augments={'INT+20','Mag. Acc+20 /Mag. Dmg.+20','"Mag.Atk.Bns."+10',}}
+    gear.obi_cure_back = "Tempered Cape +1"
+    gear.obi_cure_waist = "Hachirin-no-Obi"
 
-	gear.obi_cure_waist = "Luminary Sash"
-	gear.obi_nuke_waist = "Yamabuki-no-Obi"
-	gear.obi_cure_back = "Tempered Cape +1"
+    gear.obi_low_nuke_waist = "Hachirin-no-Obi"
+    gear.obi_high_nuke_waist = "Hachirin-no-Obi"
 
-	-- Additional local binds
-	send_command('bind ^` input /ja "Chain Affinity" <me>')
-	send_command('bind @` input /ja "Efflux" <me>')
-	send_command('bind !` input /ja "Burst Affinity" <me>')
-	send_command('bind ^@!` gs c cycle SkillchainMode')
-	send_command('bind ^backspace input /ja "Unbridled Learning" <me>;wait 1;input /ja "Diffusion" <me>;wait 2;input /ma "Mighty Guard" <me>')
-	send_command('bind !backspace input /ja "Unbridled Learning" <me>;wait 1;input /ja "Diffusion" <me>;wait 2;input /ma "Carcharian Verve" <me>')
-	send_command('bind @backspace input /ja "Convergence" <me>')
-	send_command('bind @f10 gs c toggle LearningMode')
-	send_command('bind ^@!` gs c cycle MagicBurstMode')
-	send_command('bind @f8 gs c toggle AutoNukeMode')
-	send_command('bind !@^f7 gs c toggle AutoWSMode')
-	send_command('bind !r gs c weapons None;gs c update')
-	send_command('bind @q gs c weapons MaccWeapons;gs c update')
-	send_command('bind ^q gs c weapons Almace;gs c update')
-	send_command('bind !q gs c weapons HybridWeapons;gs c update')
+    -- Macro Book 8 (page 1)
+    set_macro_page(1, 8)
 
-	select_default_macro_book()
+    -- Additional local binds
+    -- ^ = Ctrl, ! = Alt, @ = Win, ~ = Shift
+    send_command('bind ^` gs c cycle ElementalMode')
+    send_command('bind !` gs c scholar power')
+    send_command('bind @` gs c cycle MagicBurstMode')
+    send_command('bind ^q gs c set CastingMode OccultAcumen')
+    send_command('bind !q gs c weapons default;gs c reset CastingMode')
+    send_command('bind @f10 gs c cycle RecoverMode')
+    send_command('bind @f8 gs c toggle AutoNukeMode')
+    send_command('bind !pause gs c toggle AutoSubMode') -- Automatically uses sublimation and Myrkr.
+    send_command('bind ^@` input /ja "Parsimony" <me>')
+    send_command('bind ^backspace input /ma "Stun" <t>')
+    send_command('bind !backspace gs c scholar speed')
+    send_command('bind @backspace gs c scholar aoe')
+    send_command('bind ^= input /ja "Dark Arts" <me>')
+    send_command('bind != input /ja "Light Arts" <me>')
+    send_command('bind ^\\ input /ma "Protect V" <t>')
+    send_command('bind @\\ input /ma "Shell V" <t>')
+    send_command('bind !\\ input /ma "Reraise III" <me>')
 end
 
+-- Clear every bind this file sets so they don't linger after a job change/reload.
+function user_job_unload()
+    send_command('unbind ^`')
+    send_command('unbind !`')
+    send_command('unbind @`')
+    send_command('unbind ^q')
+    send_command('unbind !q')
+    send_command('unbind @f10')
+    send_command('unbind @f8')
+    send_command('unbind !pause')
+    send_command('unbind ^@`')
+    send_command('unbind ^backspace')
+    send_command('unbind !backspace')
+    send_command('unbind @backspace')
+    send_command('unbind ^=')
+    send_command('unbind !=')
+    send_command('unbind ^\\')
+    send_command('unbind @\\')
+    send_command('unbind !\\')
+end
+
+function user_job_lockstyle()
+    send_command('input /lockstyleset 8')
+end
+
+-- Define sets and vars used by this job file.
 function init_gear_sets()
 
-  
-	-- Start defining the sets
-  
-
-	sets.buff['Burst Affinity'] = {feet="Hashi. Basmak +1"}
-	sets.buff['Chain Affinity'] = {feet="Assim. Charuqs +2"}
-	sets.buff.Convergence = {head="Luh. Keffiyeh +1"}
-	sets.buff.Diffusion = {feet="Luhlaza Charuqs +1"}
-	sets.buff.Enchainment = {}
-	sets.buff.Efflux = {back=gear.da_jse_back,legs="Hashishin Tayt +1"}
-	sets.buff.Doom = set_combine(sets.buff.Doom, {})
-
-	sets.HPDown = {head="Pixie Hairpin +1",neck="Loricate Torque +1",ear1="Mendicant's Earring",ear2="Evans Earring",
-		body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Mephitas's Ring +1",ring2="Mephitas's Ring",
-		back="Swith Cape +1",waist="Flume Belt +1",legs="Shedir Seraweels",feet="Jhakri Pigaches +2"}
-
-	-- Precast Sets
-
-	-- Precast sets to enhance JAs
-	sets.precast.JA['Azure Lore'] = {hands="Luh. Bazubands +1"}
-
-
-	-- Waltz set (chr and vit)
-    sets.precast.Waltz = {ammo="Staunch Tathlum +1",
-        head="Carmine Mask +1",neck="Unmoving Collar +1",ear1="Enchntr. Earring +1",ear2="Handler's Earring +1",
-        body=gear.herculean_waltz_body,hands=gear.herculean_waltz_hands,ring1="Defending Ring",ring2="Valseur's Ring",
-        back="Moonlight Cape",waist="Chaac Belt",legs="Dashing Subligar",feet=gear.herculean_waltz_feet}
-	
-	sets.Self_Waltz = {body="Passion Jacket",ring1="Asklepian Ring"}
-
-	-- Don't need any special gear for Healing Waltz.
-	sets.precast.Waltz['Healing Waltz'] = {}
-
-	sets.precast.Step = {ammo="Falcon Eye",
-					head="Carmine Mask +1",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Telos Earring",
-					body="Assim. Jubbah +3",hands="Assim. Bazu. +3",ring1="Ramuh Ring +1",ring2="Ramuh Ring +1",
-					back=gear.da_jse_back,waist="Olseni Belt",legs="Carmine Cuisses +1",feet="Malignance Boots"}
-
-	sets.precast.Flourish1 = {ammo="Falcon Eye",
-			       head="Malignance Chapeau",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Digni. Earring",
-                   body="Malignance Tabard",hands="Malignance Gloves"  ,
-			       back="Cornflower Cape",waist="Olseni Belt",legs="Malignance Tights",feet="Malignance Boots"}
-
-	-- Fast cast sets for spells
-
-	sets.precast.FC = {main="Vampirism",sub="Vampirism",ammo="Impatiens",
-		head="Carmine Mask +1",neck="Voltsurge Torque",ear1="Enchntr. Earring +1",ear2="Loquac. Earring",
-		body="Luhlaza Jubbah +3",hands="Leyline Gloves",ring1="Kishar Ring",ring2="Lebeche Ring",
-		back="Izdubar Mantle",waist="Cornelia's Belt",legs="Psycloth Lappas",feet="Carmine Greaves +1"}
-
-	sets.precast.FC.Utsusemi = set_combine(sets.precast.FC, {body="Passion Jacket"})
-
-	sets.precast.FC['Blue Magic'] = set_combine(sets.precast.FC, {body="Hashishin Mintan +1"})
-
-
-	-- Weaponskill sets
-	-- Default set for any weaponskill that isn't any more specifically defined
-	sets.precast.WS = {ammo="Aurgelmir Orb +1",
-				  head="Lilitu Headpiece",neck="Fotia Gorget",ear1="Cessance Earring",ear2="Brutal Earring",
-                  body="Adhemar Jacket +1",hands="Jhakri Cuffs +2",ring1="Epona's Ring",ring2="Apate Ring",
-				  back=gear.da_jse_back,waist="Fotia Belt",legs="Samnuha Tights",feet=gear.herculean_ta_feet}
-
-	sets.precast.WS.Acc = {ammo="Falcon Eye",
-				  head="Carmine Mask +1",neck="Fotia Gorget",ear1="Mache Earring +1",ear2="Telos Earring",
-				  body="Assim. Jubbah +3",hands="Assim. Bazu. +3",ring1="Epona's Ring",ring2="Ilabrat Ring",
-			      back=gear.da_jse_back,waist="Fotia Belt",legs="Carmine Cuisses +1",feet=gear.herculean_ta_feet}
-
-	sets.precast.WS.FullAcc = {ammo="Falcon Eye",
-				  head="Carmine Mask +1",neck="Mirage Stole +2",ear1="Mache Earring +1",ear2="Odr Earring",
-				  body="Assim. Jubbah +3",hands="Assim. Bazu. +3",ring1="Ramuh Ring +1",ring2="Ramuh Ring +1",
-			      back=gear.da_jse_back,waist="Olseni Belt",legs="Carmine Cuisses +1",feet="Malignance Boots"}
-
-	sets.precast.WS.DT = {ammo="Aurgelmir Orb +1",
-				  head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Cessance Earring",ear2="Brutal Earring",
-                  body="Malignance Tabard",hands="Assim. Bazu. +3",ring1="Defending Ring",ring2="Ilabrat Ring",
-				  back=gear.da_jse_back,waist="Fotia Belt",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.precast.WS.Fodder = {ammo="Aurgelmir Orb +1",
-				  head="Lilitu Headpiece",neck="Fotia Gorget",ear1="Cessance Earring",ear2="Brutal Earring",
-                  body="Adhemar Jacket +1",hands="Jhakri Cuffs +2",ring1="Epona's Ring",ring2="Apate Ring",
-				  back=gear.da_jse_back,waist="Fotia Belt",legs="Samnuha Tights",feet=gear.herculean_ta_feet}
-
-	-- Specific weaponskill sets.  Uses the base set if an appropriate WSMod version isn't found.
-	sets.precast.WS['Requiescat'] = set_combine(sets.precast.WS, {head="Jhakri Coronal +2",ear1="Regal Earring",body="Jhakri Robe +2",ring2="Rufescent Ring",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"})
-	sets.precast.WS['Requiescat'].Acc = set_combine(sets.precast.WS.Acc, {head="Jhakri Coronal +2",ear1="Regal Earring",ear2="Telos Earring",ring1="Rufescent Ring",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"})
-	sets.precast.WS['Requiescat'].FullAcc = set_combine(sets.precast.WS.FullAcc, {})
-	sets.precast.WS['Requiescat'].DT = set_combine(sets.precast.WS.DT, {})
-	sets.precast.WS['Requiescat'].Fodder = set_combine(sets.precast.WS['Requiescat'], {})
-
-	sets.precast.WS['Realmrazer'] = set_combine(sets.precast.WS, {head="Jhakri Coronal +2",ear1="Regal Earring",body="Jhakri Robe +2",ring2="Rufescent Ring",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"})
-	sets.precast.WS['Realmrazer'].Acc = set_combine(sets.precast.WS.Acc, {head="Jhakri Coronal +2",ear1="Regal Earring",ear2="Telos Earring",ring1="Rufescent Ring",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"})
-	sets.precast.WS['Realmrazer'].FullAcc = set_combine(sets.precast.WS.FullAcc, {})
-	sets.precast.WS['Realmrazer'].DT = set_combine(sets.precast.WS.DT, {})
-	sets.precast.WS['Realmrazer'].Fodder = set_combine(sets.precast.WS['Realmrazer'], {})
-
-	sets.precast.WS['Chant du Cygne'] = set_combine(sets.precast.WS, {ammo="Falcon Eye",head="Adhemar Bonnet +1",neck="Mirage Stole +2",ear1="Moonshade Earring",ear2="Odr Earring",body="Abnoba Kaftan",hands="Adhemar Wrist. +1",ring2="Begrudging Ring",back=gear.crit_jse_back,feet="Thereoid Greaves"})
-	sets.precast.WS['Chant du Cygne'].Acc = set_combine(sets.precast.WS.Acc, {ear1="Moonshade Earring",ear2="Odr Earring",ring2="Begrudging Ring",body="Sayadio's Kaftan",back=gear.crit_jse_back,legs="Carmine Cuisses +1"})
-	sets.precast.WS['Chant du Cygne'].FullAcc = set_combine(sets.precast.WS.FullAcc, {})
-	sets.precast.WS['Chant du Cygne'].DT = set_combine(sets.precast.WS.DT, {back=gear.crit_jse_back})
-	sets.precast.WS['Chant du Cygne'].Fodder = set_combine(sets.precast.WS['Chant du Cygne'], {})
-
-	sets.precast.WS['Savage Blade'] = set_combine(sets.precast.WS, {head="Lilitu Headpiece",neck="Caro Necklace",ear1="Moonshade Earring",ear2="Ishvara Earring",body="Assim. Jubbah +3",hands="Jhakri Cuffs +2",ring1="Ifrit Ring +1",ring2="Rufescent Ring",back=gear.wsd_jse_back,waist="Sailfi Belt +1",legs=gear.herculean_wsd_legs,feet=gear.herculean_wsd_feet})
-	sets.precast.WS['Savage Blade'].Acc = set_combine(sets.precast.WS.Acc, {ear1="Moonshade Earring",hands="Jhakri Cuffs +2",back=gear.wsd_jse_back,waist="Grunfeld Rope",legs="Carmine Cuisses +1",feet=gear.herculean_wsd_feet})
-	sets.precast.WS['Savage Blade'].FullAcc = set_combine(sets.precast.WS.FullAcc, {})
-	sets.precast.WS['Savage Blade'].DT = set_combine(sets.precast.WS.DT, {back=gear.wsd_jse_back})
-	sets.precast.WS['Savage Blade'].Fodder = set_combine(sets.precast.WS['Savage Blade'], {})
-
-	sets.precast.WS['Vorpal Blade'] = sets.precast.WS['Chant du Cygne']
-	sets.precast.WS['Vorpal Blade'].Acc = sets.precast.WS['Chant du Cygne'].Acc
-	sets.precast.WS['Vorpal Blade'].FullAcc = sets.precast.WS['Chant du Cygne'].FullAcc
-	sets.precast.WS['Vorpal Blade'].DT = sets.precast.WS['Chant du Cygne'].DT
-	sets.precast.WS['Vorpal Blade'].Fodder = sets.precast.WS['Chant du Cygne'].Fodder
-
-	sets.precast.WS['Expiacion'] = set_combine(sets.precast.WS, {head="Lilitu Headpiece",neck="Caro Necklace",ear1="Moonshade Earring",ear2="Ishvara Earring",body="Assim. Jubbah +3",hands="Jhakri Cuffs +2",ring1="Ifrit Ring +1",ring2="Rufescent Ring",back=gear.wsd_jse_back,waist="Sailfi Belt +1",legs=gear.herculean_wsd_legs,feet=gear.herculean_wsd_feet})
-	sets.precast.WS['Expiacion'].Acc = set_combine(sets.precast.WS.Acc, {ear1="Moonshade Earring",body="Assim. Jubbah +3",hands="Jhakri Cuffs +2",back=gear.wsd_jse_back,legs="Carmine Cuisses +1",feet=gear.herculean_wsd_feet})
-	sets.precast.WS['Expiacion'].FullAcc = set_combine(sets.precast.WS.FullAcc, {body="Assim. Jubbah +3",hands="Jhakri Cuffs +2"})
-	sets.precast.WS['Expiacion'].DT = set_combine(sets.precast.WS.DT, {back=gear.wsd_jse_back})
-	sets.precast.WS['Expiacion'].Fodder = set_combine(sets.precast.WS['Expiacion'], {})
-
-	sets.precast.WS['Sanguine Blade'] = {ammo="Ghastly Tathlum",
-			         head="Pixie Hairpin +1",neck="Baetyl Pendant",ear1="Regal Earring",ear2="Hecate's Earring",
-		             body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Metamor. Ring +1",ring2="Archon Ring",
-			         back=gear.nuke_jse_back,waist="Yamabuki-no-Obi",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-					 
-	sets.precast.WS['Sanguine Blade'].DT = set_combine(sets.precast.WS.DT, {back=gear.nuke_jse_back})
-
-	sets.precast.WS['Flash Nova'] = {ammo="Ghastly Tathlum",
-			         head="Jhakri Coronal +2",neck="Baetyl Pendant",ear1="Regal Earring",ear2="Hecate's Earring",
-		             body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Metamor. Ring +1",ring2="Shiva Ring +1",
-			         back=gear.nuke_jse_back,waist="Yamabuki-no-Obi",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-					 
-	sets.precast.WS['Sanguine Blade'].DT = set_combine(sets.precast.WS.DT, {back=gear.nuke_jse_back})
-
-	-- Swap to these on Moonshade using WS if at 3000 TP
-	sets.MaxTP = {ear1="Cessance Earring",ear2="Brutal Earring"}
-	sets.AccMaxTP = {ear1="Regal Earring",ear2="Telos Earring"}
-
-	-- Midcast Sets
-	sets.midcast.FastRecast = {ammo="Psilomene",
-		head="Carmine Mask +1",ear1="Enchntr. Earring +1",ear2="Loquac. Earring",
-		body="Luhlaza Jubbah +3",hands="Leyline Gloves",ring1="Kishar Ring",ring2="Prolix Ring",
-		back="Swith Cape +1",waist="Cornelia's Belt",legs="Psycloth Lappas",feet="Carmine Greaves +1"}
-
-	sets.midcast['Blue Magic'] = {}
-
-	-- Physical Spells --
-
-	sets.midcast['Blue Magic'].Physical = {main="Vampirism",sub="Vampirism",ammo="Mavi Tathlum",
-		head="Lilitu Headpiece",neck="Mirage Stole +2",ear1="Suppanomimi",ear2="Telos Earring",
-		body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Ifrit Ring +1",ring2="Ilabrat Ring",
-		back=gear.wsd_jse_back,waist="Grunfeld Rope",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Blue Magic'].Physical.Resistant = {main="Sequence",sub="Almace",ammo="Falcon Eye",
-		head="Jhakri Coronal +2",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Telos Earring",
-	    body="Assim. Jubbah +3",hands="Assim. Bazu. +3",ring1="Ramuh Ring +1",ring2="Ramuh Ring +1",
-	    back=gear.da_jse_back,waist="Grunfeld Rope",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Blue Magic'].Physical.Fodder = {main="Iris",sub="Iris",ammo="Mavi Tathlum",
-		head="Luh. Keffiyeh +1",neck="Mirage Stole +2",ear1="Suppanomimi",ear2="Telos Earring",
-		body="Assim. Jubbah +3",hands="Jhakri Cuffs +2",ring1="Ifrit Ring +1",ring2="Ilabrat Ring",
-		back="Cornflower Cape",waist="Grunfeld Rope",legs="Hashishin Tayt +1",feet="Luhlaza Charuqs +1"}
-
-	sets.midcast['Blue Magic'].PhysicalAcc = {main="Sequence",sub="Almace",ammo="Falcon Eye",
-		head="Jhakri Coronal +2",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Telos Earring",
-	    body="Assim. Jubbah +3",hands="Jhakri Cuffs +2",ring1="Ramuh Ring +1",ring2="Ilabrat Ring",
-	    back=gear.da_jse_back,waist="Grunfeld Rope",legs="Jhakri Slops +2",feet="Malignance Boots"}
-
-	sets.midcast['Blue Magic'].PhysicalAcc.Resistant = set_combine(sets.midcast['Blue Magic'].PhysicalAcc, {})
-	sets.midcast['Blue Magic'].PhysicalAcc.Fodder = sets.midcast['Blue Magic'].Fodder
-
-	sets.midcast['Blue Magic'].PhysicalStr = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalStr.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalStr.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalDex = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalDex.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalDex.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalVit = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalVit.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalVit.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalAgi = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalAgi.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalAgi.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalInt = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalInt.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalInt.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalMnd = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalMnd.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalMnd.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalChr = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalChr.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalChr.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	sets.midcast['Blue Magic'].PhysicalHP = set_combine(sets.midcast['Blue Magic'].Physical, {})
-	sets.midcast['Blue Magic'].PhysicalHP.Resistant = set_combine(sets.midcast['Blue Magic'].Physical.Resistant, {})
-	sets.midcast['Blue Magic'].PhysicalHP.Fodder = set_combine(sets.midcast['Blue Magic'].Physical.Fodder, {})
-
-	-- Magical Spells --
-
-	sets.midcast['Blue Magic'].Magical = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Ghastly Tathlum",
-		 head="Jhakri Coronal +2",neck="Baetyl Pendant",ear1="Regal Earring",ear2="Hecate's Earring",
-		 body="Jhakri Robe +2",hands="Amalric Gages +1",ring1="Metamor. Ring +1",ring2="Shiva Ring +1",
-		 back=gear.nuke_jse_back,waist=gear.ElementalObi,legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-					 
-	sets.midcast['Blue Magic'].Magical.Proc = {ammo="Psilomene",
-		head="Carmine Mask +1",ear1="Enchntr. Earring +1",ear2="Loquac. Earring",
-		body="Luhlaza Jubbah +3",hands="Leyline Gloves",ring1="Kishar Ring",ring2="Prolix Ring",
-		back="Swith Cape +1",waist="Cornelia's Belt",legs="Psycloth Lappas",feet="Carmine Greaves +1"}
-					 
-	sets.midcast['Blue Magic'].Magical.Resistant = set_combine(sets.midcast['Blue Magic'].Magical,
-		{neck="Mirage Stole +2",hands="Jhakri Cuffs +2"  ,waist="Yamabuki-no-Obi"})
-
-	sets.midcast['Blue Magic'].Magical.Fodder = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Ghastly Tathlum",
-		 head="Jhakri Coronal +2",neck="Baetyl Pendant",ear1="Regal Earring",ear2="Hecate's Earring",
-		 body="Jhakri Robe +2",hands="Amalric Gages +1",ring1="Metamor. Ring +1",ring2="Shiva Ring +1",
-		 back=gear.ElementalCape,waist=gear.ElementalObi,legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Blue Magic'].MagicalMnd = set_combine(sets.midcast['Blue Magic'].Magical, {ring2="Stikini Ring +1"})
-	sets.midcast['Blue Magic'].MagicalChr = set_combine(sets.midcast['Blue Magic'].Magical, {})
-	sets.midcast['Blue Magic'].MagicalVit = set_combine(sets.midcast['Blue Magic'].Magical, {})
-	sets.midcast['Blue Magic'].MagicalDex = set_combine(sets.midcast['Blue Magic'].Magical, {})
-
-	sets.midcast['Blue Magic'].MagicAccuracy = {main="Iris",sub="Iris",ammo="Ghastly Tathlum",
-		head="Jhakri Coronal +2",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Jhakri Robe +2",hands="Regal Cuffs",ring1="Metamor. Ring +1" ,
-		back="Cornflower Cape",waist="Luminary Sash",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Enfeebling Magic'] = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Ghastly Tathlum",
-		head="Jhakri Coronal +2",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Jhakri Robe +2",hands="Regal Cuffs",ring1="Metamor. Ring +1" ,
-		back=gear.nuke_jse_back,waist="Luminary Sash",legs="Psycloth Lappas",feet="Skaoi Boots"}
-
-	sets.midcast['Dark Magic'] = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Ghastly Tathlum",
-		head="Jhakri Coronal +2",neck="Erra Pendant",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Metamor. Ring +1" ,
-		back=gear.nuke_jse_back,waist="Luminary Sash",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Enhancing Magic'] = {main="Vampirism", sub="Vampirism",ammo="Psilomene",
-		head="Umuthi Hat",neck="Incanter's Torque",ear1="Andoaa Earring",ear2="Gifted Earring",
-		body="Telchine Chas.",hands="Telchine Gloves"  ,
-		back="Izdubar Mantle",waist="Olympus Sash",legs="Telchine Braconi",feet="Telchine Pigaches"}
-		
-	sets.midcast['Phalanx'] = set_combine(sets.midcast['Enhancing Magic'],{main="Pukulatmuj +1",sub="Pukulatmuj",head="Carmine Mask +1",ear2="Mimir Earring",hands=gear.herculean_phalanx_hands,legs="Carmine Cuisses +1",feet=gear.herculean_nuke_feet})
-
-	sets.midcast.Refresh = set_combine(sets.midcast['Enhancing Magic'], {head="Amalric Coif +1"})
-
-	sets.midcast.Aquaveil = set_combine(sets.midcast['Enhancing Magic'], {head="Amalric Coif +1",hands="Regal Cuffs",waist="Emphatikos Rope",legs="Shedir Seraweels"})
-
-	sets.midcast.Stoneskin = set_combine(sets.midcast['Enhancing Magic'], {ear2="Earthcry Earring",waist="Siegel Sash",legs="Shedir Seraweels"})
-
-	sets.midcast.BarElement = set_combine(sets.precast.FC['Enhancing Magic'], {legs="Shedir Seraweels"})
-	
-	sets.midcast.Protect = set_combine(sets.midcast['Enhancing Magic'], {ring2="Sheltered Ring"})
-	sets.midcast.Protectra = set_combine(sets.midcast['Enhancing Magic'], {ring2="Sheltered Ring"})
-	sets.midcast.Shell = set_combine(sets.midcast['Enhancing Magic'], {ring2="Sheltered Ring"})
-	sets.midcast.Shellra = set_combine(sets.midcast['Enhancing Magic'], {ring2="Sheltered Ring"})
-
-	sets.midcast['Divine Magic'] = {ammo="Ghastly Tathlum",
-		head="Jhakri Coronal +2",neck="Incanter's Torque",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Metamor. Ring +1" ,
-		back=gear.nuke_jse_back,waist="Luminary Sash",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Elemental Magic'] = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Dosis Tathlum",
-		head="Jhakri Coronal +2",neck="Baetyl Pendant",ear1="Regal Earring",ear2="Hecate's Earring",
-		body="Jhakri Robe +2",hands="Amalric Gages +1",ring1="Shiva Ring +1",ring2="Shiva Ring +1",
-		back=gear.nuke_jse_back,waist=gear.ElementalObi,legs="Hagondes Pants +1",feet="Jhakri Pigaches +2"}
-
-	sets.midcast['Elemental Magic'].Resistant = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Ghastly Tathlum",
-		head="Jhakri Coronal +2",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Hecate's Earring",
-		body="Jhakri Robe +2",hands="Jhakri Cuffs +2",ring1="Shiva Ring +1",ring2="Shiva Ring +1",
-		back=gear.nuke_jse_back,waist="Yamabuki-no-Obi",legs="Jhakri Slops +2",feet="Jhakri Pigaches +2"}
-
-	sets.midcast.Helix = sets.midcast['Elemental Magic']
-	sets.midcast.Helix.Resistant = sets.midcast['Elemental Magic'].Resistant
-
-	sets.element.Dark = {head="Pixie Hairpin +1",ring2="Archon Ring"}
-	sets.element.Light = {} --ring2="Weatherspoon Ring"
-
-	sets.midcast.Cure = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Ghastly Tathlum",
-		head="Carmine Mask +1",neck="Incanter's Torque",ear1="Malignance Earring",ear2="Mendi. Earring",
-		body="Vrikodara Jupon",hands="Telchine Gloves",ring1="Janniston Ring",ring2="Menelaus's Ring",
-		back=gear.ElementalCape,waist=gear.ElementalObi,legs="Carmine Cuisses +1",feet="Medium's Sabots"}
-
-	sets.midcast.Cursna =  set_combine(sets.midcast.Cure, {neck=" Nodens Gorget",hands="Bokwus Gloves",
-		back="Tempered Cape +1  ", ,ring2="Menelaus's Ring",waist="Cornelia's Belt"})
-
-	-- Breath Spells --
-
-	sets.midcast['Blue Magic'].Breath = {ammo="Mavi Tathlum",
-		head="Luh. Keffiyeh +1",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Assim. Jubbah +3",hands="Luh. Bazubands +1",ring1="Kunaji Ring",ring2="Meridian Ring",
-		back="Cornflower Cape",legs="Hashishin Tayt +1",feet="Luhlaza Charuqs +1"}
-
-	-- Physical Added Effect Spells most notably "Stun" spells --
-
-	sets.midcast['Blue Magic'].Stun = {main="Iris",sub="Iris",ammo="Ghastly Tathlum",
-		head="Malignance Chapeau",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Malignance Tabard",hands="Malignance Gloves",ring1="Metamor. Ring +1" ,
-		back="Cornflower Cape",waist="Luminary Sash",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.midcast['Blue Magic'].Stun.Resistant = {main="Iris",sub="Iris",ammo="Falcon Eye",
-		head="Malignance Chapeau",neck="Mirage Stole +2",ear1="Regal Earring",ear2="Digni. Earring",
-		body="Malignance Tabard",hands="Malignance Gloves",ring1="Metamor. Ring +1" ,
-		back="Cornflower Cape",waist="Olseni Belt",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.midcast['Blue Magic'].Stun.Fodder = sets.midcast['Blue Magic'].Stun
-
-	-- Other Specific Spells --
-
-	sets.midcast['Blue Magic']['White Wind'] = {ammo="Mavi Tathlum",
-		head="Carmine Mask +1",neck="Phalaina Locket",ear1="Malignance Earring",ear2="Odnowa Earring +1",
-		body="Vrikodara Jupon",hands="Telchine Gloves",ring1="Janniston Ring",ring2="Lebeche Ring",
-		back="Moonlight Cape",waist=gear.ElementalObi,legs="Gyve Trousers",feet="Medium's Sabots"}
-					
-	sets.midcast['Blue Magic']['Healing Breeze'] = sets.midcast['Blue Magic']['White Wind']
-
-	sets.midcast['Blue Magic'].Healing = {main="Nibiru Cudgel",sub="Nibiru Cudgel",ammo="Mavi Tathlum",
-		head="Carmine Mask +1",neck="Incanter's Torque",ear1="Malignance Earring",ear2="Mendi. Earring",
-		body="Vrikodara Jupon",hands="Telchine Gloves",ring1="Janniston Ring",ring2="Menelaus's Ring",
-		back=gear.ElementalCape,waist=gear.ElementalObi,legs="Carmine Cuisses +1",feet="Medium's Sabots"}
-
-	--Overwrite certain spells with these peices even if the day matches, because of resource inconsistancies.
-	sets.NonElementalCure = {back="Tempered Cape +1",waist="Luminary Sash"}
-
-	sets.midcast['Blue Magic'].SkillBasedBuff = {main="Iris",sub="Iris",ammo="Mavi Tathlum",
-		head="Luh. Keffiyeh +1",neck="Mirage Stole +2",ear1="Gifted Earring",ear2="Loquac. Earring",
-		body="Assim. Jubbah +3",hands="Rawhide Gloves"  ,
-		back="Cornflower Cape",waist="Cornelia's Belt",legs="Hashishin Tayt +1",feet="Luhlaza Charuqs +1"}
-
-	sets.midcast['Blue Magic'].Buff = {main="Vampirism",sub="Vampirism",ammo="Mavi Tathlum",
-		head="Luh. Keffiyeh +1",neck="Incanter's Torque",ear1="Gifted Earring",ear2="Loquac. Earring",
-		body="Assim. Jubbah +3",hands="Hashi. Bazu. +1",ring1="Kishar Ring",ring2="Dark Ring",
-		back="Aurist's Cape +1",waist="Cornelia's Belt",legs="Lengo Pants",feet="Carmine Greaves +1"}
-
-	sets.midcast['Blue Magic']['Battery Charge'] = set_combine(sets.midcast['Blue Magic'].Buff, {head="Amalric Coif +1",back="Grapevine Cape",waist="Gishdubar Sash"})
-
-	sets.midcast['Blue Magic']['Carcharian Verve'] = set_combine(sets.midcast['Blue Magic'].Buff, {head="Amalric Coif +1",hands="Regal Cuffs",waist="Emphatikos Rope",legs="Shedir Seraweels"})
-
-	-- Sets to return to when not performing an action.
-
-	sets.latent_refresh = {waist="Fucho-no-obi"}
-	sets.latent_refresh_grip = {sub="Oneiros Grip"}
-	sets.DayIdle = {}
-	sets.NightIdle = {}
-
-	-- Gear for learning spells: +skill and AF hands.
-	sets.Learning = {hands="Assim. Bazu. +3"}
-
-	-- Resting sets
-	sets.resting = {main="Bolelabunga",sub="Genmei Shield",ammo="Falcon Eye",
-			      head="Rawhide Mask",neck="Loricate Torque +1",ear1="Malignance Earring", ear2="Ethereal Earring",
-			      body="Jhakri Robe +2",hands=gear.herculean_refresh_hands,ring1="Defending Ring",ring2="Sheltered Ring",
-			      back="Bleating Mantle",waist="Flume Belt +1",legs="Lengo Pants",feet=gear.herculean_refresh_feet}
-
-	-- Idle sets
-	sets.idle = {main="Bolelabunga",sub="Genmei Shield",ammo="Staunch Tathlum +1",
-			      head="Rawhide Mask",neck="Loricate Torque +1",ear1="Malignance Earring", ear2="Ethereal Earring",
-			      body="Jhakri Robe +2",hands=gear.herculean_refresh_hands  ,
-			      back="Archon Cape",waist="Flume Belt +1",legs="Lengo Pants",feet=gear.herculean_refresh_feet}
-
-	sets.idle.Sphere = set_combine(sets.idle, {body="Mekosu. Harness"})
-
-	sets.idle.PDT = {main="Mafic Cudgel",sub="Genmei Shield",ammo="Staunch Tathlum +1",
-				head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Malignance Earring", ear2="Ethereal Earring",
-		        body="Jhakri Robe +2",hands="Malignance Gloves",ring1="Defending Ring",ring2="Dark Ring",
-				back="Moonlight Cape",waist="Flume Belt +1",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.idle.DTHippo = set_combine(sets.idle.PDT, {legs="Carmine Cuisses +1",feet="Hippo. Socks +1"})
-
-	-- Defense sets
-	sets.defense.PDT = {main="Mafic Cudgel",sub="Genmei Shield",ammo="Staunch Tathlum +1",
-				head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Malignance Earring",ear2="Sanare Earring",
-		        body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Shadow Ring",
-				back="Shadow Mantle",waist="Flume Belt +1",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.defense.MDT = {main="Bolelabunga",sub="Genmei Shield",ammo="Staunch Tathlum +1",
-				head="Malignance Chapeau",neck="Warder's Charm +1",ear1="Malignance Earring",ear2="Sanare Earring",
-		        body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Shadow Ring",
-				back="Moonlight Cape",waist="Carrier's Sash",legs="Malignance Tights",feet="Malignance Boots"}
-
-    sets.defense.MEVA = {main="Bolelabunga",sub="Genmei Shield",ammo="Staunch Tathlum +1",
-        head="Malignance Chapeau",neck="Warder's Charm +1",ear1="Malignance Earring",ear2="Sanare Earring",
-		body="Malignance Tabard",hands="Leyline Gloves",ring1="Vengeful Ring",ring2="Purity Ring",
-        back=gear.nuke_jse_back,waist="Carrier's Sash",legs="Telchine Braconi",feet="Malignance Boots"}
-
-	sets.defense.NukeLock = sets.midcast['Blue Magic'].Magical
-
-	sets.Kiting = {legs="Carmine Cuisses +1"}
-
-    -- Extra Melee sets.  Apply these on top of melee sets.
-    sets.Knockback = {}
-    sets.MP = {waist="Flume Belt +1",ear1="Suppanomimi", ear2="Ethereal Earring"}
-    sets.MP_Knockback = {}
-	sets.SuppaBrutal = {ear1="Suppanomimi", ear2="Brutal Earring"}
-	sets.DWEarrings = {ear1="Dudgeon Earring",ear2="Heartseeker Earring"}
-	sets.DWMax = {ear1="Dudgeon Earring",ear2="Heartseeker Earring",body="Adhemar Jacket +1",waist="Reiki Yotai",legs="Carmine Cuisses +1"}
-	sets.TreasureHunter = set_combine(sets.TreasureHunter, {})
-	
-	-- Weapons sets
-	sets.weapons.Tizalmace = {main="Tizona",sub="Almace"}
-	sets.weapons.Tizbron = {main="Tizona",sub="Thibron"}
-	sets.weapons.MeleeClubs = {main="Nehushtan",sub="Nehushtan"}
-	sets.weapons.Almace = {main="Almace",sub="Sequence"}
-	sets.weapons.Sequence = {main="Sequence",sub="Almace"}
-	sets.weapons.Kaja = {main="Naegling",sub="Almace"}
-	sets.weapons.MagicWeapons = {main="Nibiru Cudgel",sub="Nibiru Cudgel"}
-	sets.weapons.MaccWeapons = {main="Iris",sub="Iris"}
-	sets.weapons.HybridWeapons = {main="Vampirism",sub="Vampirism"}
-
-	-- Engaged sets
-
-	sets.engaged = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Dampening Tam",neck="Mirage Stole +2",ear1="Cessance Earring",ear2="Brutal Earring",
-			    body="Adhemar Jacket +1",hands="Adhemar Wrist. +1",ring1="Epona's Ring",ring2="Petrov Ring",
-			    back=gear.da_jse_back,waist="Windbuffet Belt +1",legs="Samnuha Tights",feet=gear.herculean_ta_feet}
-
-	sets.engaged.AM = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Dampening Tam",neck="Mirage Stole +2",ear1="Cessance Earring",ear2="Telos Earring",
-			    body="Adhemar Jacket +1",hands="Adhemar Wrist. +1",ring1="Epona's Ring",ring2="Petrov Ring",
-			    back=gear.stp_jse_back,waist="Windbuffet Belt +1",legs="Samnuha Tights",feet="Carmine Greaves +1"}
-
-
-	sets.engaged.Acc = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-				head="Dampening Tam",neck="Mirage Stole +2",ear1="Cessance Earring",ear2="Telos Earring",
-				body="Malignance Tabard",hands="Adhemar Wrist. +1",ring1="Epona's Ring",ring2="Petrov Ring",
-				back=gear.da_jse_back,waist="Windbuffet Belt +1",legs="Carmine Cuisses +1",feet="Malignance Boots"}
-
-	sets.engaged.Acc.AM = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-			    head="Dampening Tam",neck="Mirage Stole +2",ear1="Digni. Earring",ear2="Telos Earring",
-			    body="Malignance Tabard",hands="Adhemar Wrist. +1",ring1="Epona's Ring",ring2="Ilabrat Ring",
-			    back=gear.stp_jse_back,waist="Windbuffet Belt +1",legs="Carmine Cuisses +1",feet="Malignance Boots"}
-
-	sets.engaged.FullAcc = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-				head="Carmine Mask +1",neck="Mirage Stole +2",ear1="Mache Earring +1",ear2="Telos Earring",
-				body="Malignance Tabard",hands="Assim. Bazu. +3",ring1="Ramuh Ring +1",ring2="Ramuh Ring +1",
-				back=gear.da_jse_back,waist="Olseni Belt",legs="Carmine Cuisses +1",feet="Malignance Boots"}
-
-	sets.engaged.FullAcc.AM = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-			    head="Carmine Mask +1",neck="Mirage Stole +2",ear1="Mache Earring +1",ear2="Telos Earring",
-			    body="Malignance Tabard",hands="Assim. Bazu. +3",ring1="Ramuh Ring +1",ring2="Ramuh Ring +1",
-			    back=gear.stp_jse_back,waist="Olseni Belt",legs="Carmine Cuisses +1",feet="Malignance Boots"}
-
-	sets.engaged.Fodder = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Dampening Tam",neck="Mirage Stole +2",ear1="Dedition Earring",ear2="Brutal Earring",
-			    body="Adhemar Jacket +1",hands="Adhemar Wrist. +1",ring1="Epona's Ring",ring2="Petrov Ring",
-			    back=gear.da_jse_back,waist="Windbuffet Belt +1",legs="Samnuha Tights",feet=gear.herculean_ta_feet}
-
-	sets.engaged.Fodder.AM = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Dampening Tam",neck="Mirage Stole +2",ear1="Dedition Earring",ear2="Telos Earring",
-			    body="Adhemar Jacket +1",hands="Adhemar Wrist. +1",ring1="Epona's Ring",ring2="Petrov Ring",
-			    back=gear.stp_jse_back,waist="Windbuffet Belt +1",legs="Samnuha Tights",feet="Carmine Greaves +1"}
-
-	sets.engaged.DT = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Suppanomimi",ear2="Brutal Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Petrov Ring",
-			    back=gear.da_jse_back,waist="Windbuffet Belt +1",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.engaged.DT.AM = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Cessance Earring",ear2="Brutal Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Petrov Ring",
-			    back=gear.stp_jse_back,waist="Reiki Yotai",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.engaged.Acc.DT = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Cessance Earring",ear2="Telos Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Ilabrat Ring",
-			    back=gear.da_jse_back,waist="Reiki Yotai",legs="Malignance Tights",feet="Malignance Boots"}
-				
-	sets.engaged.Acc.DT.AM = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Digni. Earring",ear2="Telos Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Ilabrat Ring",
-			    back=gear.stp_jse_back,waist="Reiki Yotai",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.engaged.FullAcc.DT = {main="Tizona",sub="Almace",ammo="Falcon Eye",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Mache Earring +1",ear2="Odr Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Ramuh Ring +1",
-			    back=gear.da_jse_back,waist="Reiki Yotai",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.engaged.Fodder.DT = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Cessance Earring",ear2="Brutal Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Petrov Ring",
-			    back=gear.da_jse_back,waist="Reiki Yotai",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.engaged.Fodder.DT.AM = {main="Tizona",sub="Almace",ammo="Aurgelmir Orb +1",
-			    head="Malignance Chapeau",neck="Loricate Torque +1",ear1="Cessance Earring",ear2="Telos Earring",
-			    body="Malignance Tabard",hands="Malignance Gloves",ring1="Defending Ring",ring2="Petrov Ring",
-			    back=gear.stp_jse_back,waist="Reiki Yotai",legs="Malignance Tights",feet="Malignance Boots"}
-
-	sets.Self_Healing = {neck="Phalaina Locket",hands="Buremte Gloves",legs="Gyve Trousers",ring2="Kunaji Ring",waist="Gishdubar Sash"}
-	sets.Cure_Received = {neck="Phalaina Locket",hands="Buremte Gloves",ring2="Kunaji Ring",waist="Gishdubar Sash"}
-	sets.Self_Refresh = {back="Grapevine Cape",waist="Gishdubar Sash"}
-	sets.MagicBurst = {body="Samnuha Coat",hands="Amalric Gages +1",ring1="Mujin Band",ring2="Locus Ring"}
-	sets.Phalanx_Received = {hands=gear.herculean_phalanx_hands,feet=gear.herculean_nuke_feet}
+    -- Precast sets to enhance JAs
+    sets.precast.JA['Tabula Rasa'] = {
+        legs = Me.SCH.Rel.legs, -- Pedagogy Pants (BIS: Peda. Pants +3)
+    }
+    sets.precast.JA['Enlightenment'] = {
+        body = Me.SCH.Rel.body, -- Pedagogy Gown (BIS: Peda. Gown +3)
+    }
+
+    -- Fast cast: full Agwu's is +30% FC on its own.
+    sets.precast.FC = {
+        main  = "Mpaca's Staff",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        ammo  = "Crepuscular Pebble",
+        head  = "Agwu's Cap",
+        neck  = "Voltsurge Torque",
+        ear1  = "Malignance Earring",
+        ear2  = "Loquacious Earring",
+        body  = "Agwu's Robe",
+        hands = "Agwu's Gages",
+        ring1 = "Kishar Ring",
+        ring2 = "Naji's Loop",
+        back  = "Izdubar Mantle",
+        waist = "Embla Sash",
+        legs  = "Agwu's Slops",
+        feet  = Me.SCH.Rel.feet, -- Peda. Loafers (BIS: Peda. Loafers +3)
+    }
+
+    sets.precast.FC.Arts = {}
+
+    sets.precast.FC['Enhancing Magic'] = set_combine(sets.precast.FC, {
+        waist = "Siegel Sash",
+    })
+
+    sets.precast.FC['Elemental Magic'] = set_combine(sets.precast.FC, {
+        neck = "Baetyl Pendant",
+    })
+
+    sets.precast.FC.Cure = set_combine(sets.precast.FC, {
+        main  = "Vadose Rod",
+        sub   = "Sors Shield",
+        head  = "Vanya Hood",
+        body  = "Vrikodara Jupon",
+        hands = "Bokwus Gloves",
+        legs  = "Gyve Trousers",
+        feet  = "Vanya Clogs",
+        ear2  = "Mendicant's Earring",
+        ring2 = "Janniston Ring",
+        back  = "Pahtli Cape",
+        waist = "Acerbic Sash +1",
+    })
+
+    sets.precast.FC.Curaga = sets.precast.FC.Cure
+
+    sets.precast.FC.Impact = set_combine(sets.precast.FC['Elemental Magic'], {
+        head = empty,
+        body = "Twilight Cloak",
+    })
+
+    sets.precast.FC.Dispelga = set_combine(sets.precast.FC, {
+        main = "Daybreak",
+        sub  = "Culminus",
+    })
+
+    -- Weaponskill: Myrkr (MP)
+    sets.precast.WS['Myrkr'] = {
+        ammo  = "Ghastly Tathlum",
+        head  = "Nahtirah Hat",
+        neck  = "Sanctity Necklace",
+        ear1  = "Gifted Earring",
+        ear2  = "Malignance Earring",
+        body  = "Agwu's Robe",
+        hands = Me.SCH.Emp.hands, -- Arbatel Bracers +1 (BIS: Arbatel Bracers +3)
+        ring1 = "Janniston Ring",
+        ring2 = "Lebeche Ring",
+        back  = "Izdubar Mantle",
+        waist = "Jaq'ij Sash",
+        legs  = "Agwu's Slops",
+        feet  = "Agwu's Pigaches",
+    }
+
+    -- Midcast Sets
+    sets.TreasureHunter = {
+        ammo  = "Perfect Lucky Egg",
+        waist = "Chaac Belt",
+    }
+
+    -- Gear that converts elemental damage done to recover MP.
+    sets.RecoverMP = {
+        -- body = "Seidr Cotehardie", -- get: not owned
+    }
+
+    -- Gear for Magic Burst mode.
+    sets.MagicBurst = {
+        main  = "Bunzi's Rod",
+        sub   = "Culminus",
+        neck  = "Mizukage-no-Kubikazari",
+        ring1 = "Locus Ring",
+        ring2 = "Freke Ring",
+    }
+
+    -- Gear for specific elemental nukes.
+    sets.element.Dark = {
+        ring2 = "Archon Ring",
+    }
+
+    sets.midcast.FastRecast = set_combine(sets.precast.FC, {})
+
+    sets.midcast.Cure = {
+        main  = "Bunzi's Rod", -- Cure potency +30%
+        sub   = "Sors Shield",
+        head  = "Vanya Hood",
+        neck  = "Nodens Gorget",
+        ear1  = "Mendicant's Earring",
+        ear2  = "Gifted Earring",
+        body  = "Vrikodara Jupon",
+        hands = "Bokwus Gloves",
+        ring1 = "Janniston Ring",
+        ring2 = "Lebeche Ring",
+        back  = "Tempered Cape +1",
+        waist = "Acerbic Sash +1",
+        legs  = "Gyve Trousers",
+        feet  = "Vanya Clogs",
+    }
+
+    sets.midcast.LightWeatherCure = set_combine(sets.midcast.Cure, {
+        main  = "Chatoyant Staff",
+        sub   = "Clemency Grip",
+        back  = "Twilight Cape",
+        waist = "Hachirin-no-Obi",
+    })
+
+    sets.midcast.LightDayCure = set_combine(sets.midcast.Cure, {
+        main  = "Daybreak",
+        sub   = "Sors Shield",
+        back  = "Twilight Cape",
+        waist = "Hachirin-no-Obi",
+    })
+
+    sets.midcast.Curaga = sets.midcast.Cure
+
+    sets.Self_Healing = {
+        ring1 = "Kunaji Ring",
+        ring2 = "Asklepian Ring",
+    }
+    sets.Cure_Received = {
+        ring1 = "Kunaji Ring",
+        ring2 = "Asklepian Ring",
+    }
+    sets.Self_Refresh = {
+        feet = "Inspirited Boots",
+    }
+
+    sets.midcast.Cursna = set_combine(sets.midcast.Cure, {
+        neck  = "Nodens Gorget",
+        hands = "Bokwus Gloves",
+        feet  = "Vanya Clogs",
+    })
+
+    sets.midcast.StatusRemoval = set_combine(sets.midcast.FastRecast, {
+        main = "Mpaca's Staff",
+        sub  = "Clemency Grip",
+    })
+
+    sets.midcast['Enhancing Magic'] = {
+        main  = "Daybreak",
+        sub   = "Ammurapi Shield",
+        head  = "Umuthi Hat",
+        neck  = "Incanter's Torque",
+        ear1  = "Andoaa Earring",
+        ear2  = "Gifted Earring",
+        body  = Me.SCH.Rel.body, -- Pedagogy Gown (BIS: Peda. Gown +3)
+        hands = "Bokwus Gloves",
+        ring1 = "Murky Ring",
+        ring2 = "Vertigo Ring",
+        back  = "Izdubar Mantle",
+        waist = "Embla Sash",
+        legs  = "Shedir Seraweels",
+        feet  = "Regal Pumps",
+    }
+
+    -- PROTECT / SHELL
+    sets.midcast.Protect = set_combine(sets.midcast['Enhancing Magic'], {
+        ring1 = "Sheltered Ring",
+    })
+    sets.midcast.Protectra = sets.midcast.Protect
+
+    sets.midcast.Shell = sets.midcast.Protect
+    sets.midcast.Shellra = sets.midcast.Shell
+
+    sets.midcast.Regen = set_combine(sets.midcast['Enhancing Magic'], {
+        main = "Bolelabunga",
+        sub  = "Ammurapi Shield",
+        head = Me.SCH.Emp.head, -- Arbatel Bonnet +1: Regen potency +15% (BIS: Arbatel Bonnet +3)
+    })
+
+    sets.midcast.Stoneskin = set_combine(sets.midcast['Enhancing Magic'], {
+        neck  = "Nodens Gorget",
+        waist = "Siegel Sash",
+        legs  = "Shedir Seraweels",
+    })
+
+    sets.midcast.Refresh = set_combine(sets.midcast['Enhancing Magic'], {})
+
+    sets.midcast.Aquaveil = set_combine(sets.midcast['Enhancing Magic'], {
+        main = "Vadose Rod",
+        sub  = "Culminus",
+        legs = "Shedir Seraweels",
+    })
+
+    sets.midcast.BarElement = set_combine(sets.precast.FC['Enhancing Magic'], {
+        legs = "Shedir Seraweels",
+    })
+
+    sets.midcast.Storm = set_combine(sets.midcast['Enhancing Magic'], {
+        feet = Me.SCH.Rel.feet, -- Peda. Loafers (BIS: Peda. Loafers +3)
+    })
+
+    -- Custom spell classes
+    sets.midcast['Enfeebling Magic'] = {
+        main  = "Daybreak",
+        sub   = "Ammurapi Shield",
+        ammo  = "Ghastly Tathlum",
+        head  = "Agwu's Cap",
+        neck  = "Erra Pendant",
+        ear1  = "Crepuscular Earring",
+        ear2  = "Malignance Earring",
+        body  = "Vanya Robe",
+        hands = "Agwu's Gages",
+        ring1 = "Kishar Ring",
+        ring2 = "Vertigo Ring",
+        back  = "Null Shawl",
+        waist = "Obstinate Sash",
+        legs  = Me.SCH.Emp.legs, -- Arbatel Pants +1: Enfeebling skill +18, Grimoire MAcc+26 (BIS: Arbatel Pants +3)
+        feet  = "Skaoi Boots",
+    }
+
+    sets.midcast['Enfeebling Magic'].Resistant = set_combine(sets.midcast['Enfeebling Magic'], {
+        main  = "Mpaca's Staff",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        back  = "Null Shawl",
+        waist = "Null Belt",
+        feet  = "Medium's Sabots",
+    })
+
+    sets.midcast.ElementalEnfeeble = set_combine(sets.midcast['Enfeebling Magic'], {})
+    sets.midcast.ElementalEnfeeble.Resistant = set_combine(sets.midcast['Enfeebling Magic'].Resistant, {})
+
+    sets.midcast.IntEnfeebles = set_combine(sets.midcast['Enfeebling Magic'], {})
+    sets.midcast.IntEnfeebles.Resistant = set_combine(sets.midcast['Enfeebling Magic'].Resistant, {})
+
+    sets.midcast.MndEnfeebles = set_combine(sets.midcast['Enfeebling Magic'], {})
+    sets.midcast.MndEnfeebles.Resistant = set_combine(sets.midcast['Enfeebling Magic'].Resistant, {})
+
+    sets.midcast.Dia      = set_combine(sets.midcast['Enfeebling Magic'], sets.TreasureHunter)
+    sets.midcast.Diaga    = set_combine(sets.midcast['Enfeebling Magic'], sets.TreasureHunter)
+    sets.midcast['Dia II'] = set_combine(sets.midcast['Enfeebling Magic'], sets.TreasureHunter)
+    sets.midcast.Bio      = set_combine(sets.midcast['Enfeebling Magic'], sets.TreasureHunter)
+    sets.midcast['Bio II'] = set_combine(sets.midcast['Enfeebling Magic'], sets.TreasureHunter)
+
+    sets.midcast['Divine Magic'] = set_combine(sets.midcast['Enfeebling Magic'], {
+        feet = "Medium's Sabots",
+    })
+
+    sets.midcast['Dark Magic'] = {
+        main  = "Daybreak",
+        sub   = "Ammurapi Shield",
+        ammo  = "Ghastly Tathlum",
+        head  = "Agwu's Cap",
+        neck  = "Erra Pendant",
+        ear1  = "Crepuscular Earring",
+        ear2  = "Malignance Earring",
+        body  = "Agwu's Robe",
+        hands = Me.SCH.Emp.hands, -- Arbatel Bracers +1 (BIS: Arbatel Bracers +3)
+        ring1 = "Evanescence Ring",
+        ring2 = "Archon Ring",
+        back  = "Izdubar Mantle",
+        waist = "Fucho-no-Obi",
+        legs  = Me.SCH.Rel.legs,  -- Pedagogy Pants (BIS: Peda. Pants +3)
+        feet  = "Agwu's Pigaches",
+    }
+
+    sets.midcast.Kaustra = set_combine(sets.midcast['Dark Magic'], {
+        head  = "Agwu's Cap",
+        neck  = "Baetyl Pendant",
+        ear2  = Me.SCH.Emp.ear, -- Arbatel Earring +1
+        ring1 = "Freke Ring",
+        waist = "Hachirin-no-Obi",
+        legs  = "Agwu's Slops",
+    })
+
+    sets.midcast.Kaustra.Resistant = set_combine(sets.midcast.Kaustra, {
+        main  = "Mpaca's Staff",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        neck  = "Erra Pendant",
+        waist = "Null Belt",
+    })
+
+    sets.midcast.Drain = set_combine(sets.midcast['Dark Magic'], {})
+    sets.midcast.Drain.Resistant = set_combine(sets.midcast['Dark Magic'], {
+        waist = "Null Belt",
+    })
+
+    sets.midcast.Aspir = sets.midcast.Drain
+    sets.midcast.Aspir.Resistant = sets.midcast.Drain.Resistant
+
+    sets.midcast.Stun = set_combine(sets.precast.FC, {})
+    sets.midcast.Stun.Resistant = set_combine(sets.midcast['Enfeebling Magic'].Resistant, {})
+
+    -- Elemental Magic sets are default for handling low-tier nukes.
+    sets.midcast['Elemental Magic'] = {
+        main  = "Daybreak",
+        sub   = "Ammurapi Shield",
+        ammo  = "Ghastly Tathlum",
+        head  = "Agwu's Cap",
+        neck  = "Baetyl Pendant",
+        ear1  = "Malignance Earring",
+        ear2  = Me.SCH.Emp.ear, -- Arbatel Earring +1
+        body  = "Agwu's Robe",
+        hands = "Agwu's Gages",
+        ring1 = "Jhakri Ring",
+        ring2 = "Freke Ring",
+        back  = "Izdubar Mantle", -- get: Lugh's Cape (JSE)
+        waist = "Hachirin-no-Obi",
+        legs  = "Agwu's Slops",
+        feet  = "Agwu's Pigaches",
+    }
+
+    sets.midcast['Elemental Magic'].Resistant = set_combine(sets.midcast['Elemental Magic'], {
+        main  = "Mpaca's Staff",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        neck  = "Sanctity Necklace",
+        ring1 = "Vertigo Ring",
+        back  = "Null Shawl",
+        waist = "Null Belt",
+    })
+
+    sets.midcast['Elemental Magic'].Fodder = set_combine(sets.midcast['Elemental Magic'], {})
+
+    sets.midcast['Elemental Magic']['9k'] = set_combine(sets.midcast['Elemental Magic'], {})
+
+    sets.midcast['Elemental Magic'].Proc = set_combine(sets.precast.FC, {
+        main = empty,
+        sub  = empty,
+    })
+
+    sets.midcast['Elemental Magic'].OccultAcumen = {
+        main  = "Mpaca's Staff",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        ammo  = "Crepuscular Pebble",
+        head  = "Mallquis Chapeau +2",
+        neck  = "Null Loop",
+        ear1  = "Cessance Earring",
+        ear2  = "Crepuscular Earring",
+        body  = "Jhakri Robe +2",
+        hands = "Jhakri Cuffs +2",
+        ring1 = "Rajas Ring",
+        ring2 = "Petrov Ring",
+        back  = "Izdubar Mantle",
+        waist = "Eschan Stone",
+        legs  = "Perdition Slops",
+        feet  = "Jhakri Pigaches +2",
+    }
+
+    -- Custom refinements for certain nuke tiers
+    sets.midcast['Elemental Magic'].HighTierNuke = set_combine(sets.midcast['Elemental Magic'], {
+        ear1  = "Malignance Earring",
+        ring1 = "Freke Ring",
+        ring2 = "Jhakri Ring",
+    })
+    sets.midcast['Elemental Magic'].HighTierNuke.Resistant = set_combine(sets.midcast['Elemental Magic'].Resistant, {})
+    sets.midcast['Elemental Magic'].HighTierNuke.Fodder = set_combine(sets.midcast['Elemental Magic'].Fodder, {})
+
+    sets.midcast.Helix = set_combine(sets.midcast['Elemental Magic'], {})
+    sets.midcast.Helix.Resistant = set_combine(sets.midcast['Elemental Magic'].Resistant, {})
+    sets.midcast.Helix.Proc = set_combine(sets.precast.FC, {
+        main = empty,
+        sub  = empty,
+    })
+
+    sets.midcast.Impact = set_combine(sets.midcast['Elemental Magic'], {
+        head = empty,
+        body = "Twilight Cloak",
+    })
+    sets.midcast.Impact.OccultAcumen = set_combine(sets.midcast['Elemental Magic'].OccultAcumen, {
+        head = empty,
+        body = "Twilight Cloak",
+    })
+
+    -- Sets to return to when not performing an action.
+
+    -- Resting sets
+    sets.resting = {
+        main = "Chatoyant Staff",
+        sub  = "Oneiros Grip",
+        body = "Jhakri Robe +2",
+        legs = "Assiduity Pants +1",
+    }
+
+    -- Idle sets
+    sets.idle = {
+        main  = "Mpaca's Staff",
+        sub   = "Kaja Grip",
+        ammo  = "Crepuscular Pebble",
+        head  = "Nyame Helm",      -- Path B
+        neck  = "Elite Royal Collar",
+        ear1  = "Alabaster Earring",
+        ear2  = "Odnowa Earring +1",
+        body  = "Nyame Mail",      -- Path B
+        hands = "Nyame Gauntlets", -- Path B
+        ring1 = "Archon Ring",
+        ring2 = "Murky Ring",
+        back  = "Archon Cape",
+        waist = "Fucho-no-Obi",
+        legs  = "Nyame Flanchard", -- Path B
+        feet  = "Nyame Sollerets", -- Path B
+    }
+
+    sets.idle.PDT = {
+        main  = "Malignance Pole",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        ammo  = "Crepuscular Pebble",
+        head  = "Nyame Helm",      -- Path B
+        neck  = "Elite Royal Collar",
+        ear1  = "Alabaster Earring",
+        ear2  = "Genmei Earring",
+        body  = "Nyame Mail",
+        hands = "Nyame Gauntlets",
+        ring1 = "Murky Ring",
+        ring2 = "Vertigo Ring",
+        back  = "Archon Cape",
+        waist = "Null Belt",
+        legs  = "Nyame Flanchard",
+        feet  = "Nyame Sollerets",
+    }
+
+    sets.idle.Hippo = set_combine(sets.idle.PDT, {}) -- get: Hippo. Socks +1 (feet)
+
+    sets.idle.Weak = set_combine(sets.idle, {})
+
+    -- Defense sets
+    sets.defense.PDT = {
+        main  = "Malignance Pole",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        ammo  = "Crepuscular Pebble",
+        head  = "Nyame Helm",      -- Path B
+        neck  = "Null Loop",
+        ear1  = "Alabaster Earring",
+        ear2  = "Genmei Earring",
+        body  = "Nyame Mail",      -- Path B
+        hands = "Nyame Gauntlets", -- Path B
+        ring1 = "Murky Ring",
+        ring2 = "Vertigo Ring",
+        back  = "Archon Cape",
+        waist = "Null Belt",
+        legs  = "Nyame Flanchard", -- Path B
+        feet  = "Nyame Sollerets", -- Path B
+    }
+
+    sets.defense.MDT = {
+        main  = "Malignance Pole",
+        sub   = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+        ammo  = "Crepuscular Pebble",
+        head  = "Nyame Helm",      -- Path B
+        neck  = "Null Loop",
+        ear1  = "Alabaster Earring",
+        ear2  = "Odnowa Earring +1",
+        body  = "Nyame Mail",
+        hands = "Nyame Gauntlets",
+        ring1 = "Murky Ring",
+        ring2 = "Archon Ring",
+        back  = "Null Shawl",
+        waist = "Platinum Moogle Belt",
+        legs  = "Nyame Flanchard",
+        feet  = "Nyame Sollerets",
+    }
+
+    sets.defense.MEVA = {
+        main  = "Daybreak",
+        sub   = "Culminus",
+        ammo  = "Crepuscular Pebble",
+        head  = "Agwu's Cap",
+        neck  = "Null Loop",
+        ear1  = "Alabaster Earring",
+        ear2  = "Odnowa Earring +1",
+        body  = "Agwu's Robe",
+        hands = "Agwu's Gages",
+        ring1 = "Archon Ring",
+        ring2 = "Shadow Ring",
+        back  = "Null Shawl",
+        waist = "Null Belt",
+        legs  = "Agwu's Slops",
+        feet  = "Agwu's Pigaches",
+    }
+
+    sets.Kiting = {
+        feet  = "Herald's Gaiters",
+        waist = "Platinum Moogle Belt",
+    }
+    sets.latent_refresh = {
+        waist = "Fucho-no-Obi",
+    }
+    sets.latent_refresh_grip = {
+        sub = "Oneiros Grip",
+    }
+
+    sets.DayIdle = {}
+    sets.NightIdle = {}
+    sets.TPEat = {}
+    sets.ZodiacRing = {} -- get: Zodiac Ring (ring2) if wanted for day-element nukes
+    sets.TwilightCape = {
+        back = "Twilight Cape",
+    }
+
+    -- Engaged sets (SCH rarely melees; follows idle)
+    sets.engaged = set_combine(sets.idle, {})
+    sets.engaged.PDT = set_combine(sets.idle.PDT, {})
+
+    -- Buff sets: gear that needs to be worn to actively enhance a current player buff.
+    -- Empyrean (Arbatel) +1 for now. BIS = Arbatel +3 for each slot.
+    sets.buff['Ebullience'] = {
+        head = Me.SCH.Emp.head,   -- Arbatel Bonnet +1 (BIS: Arbatel Bonnet +3)
+    }
+    sets.buff['Rapture'] = {
+        head = Me.SCH.Emp.head,   -- Arbatel Bonnet +1 (BIS: Arbatel Bonnet +3)
+    }
+    sets.buff['Perpetuance'] = {
+        hands = Me.SCH.Emp.hands, -- Arbatel Bracers +1 (BIS: Arbatel Bracers +3)
+    }
+    sets.buff['Immanence'] = {
+        hands = Me.SCH.Emp.hands, -- Arbatel Bracers +1 (BIS: Arbatel Bracers +3)
+    }
+    sets.buff['Penury'] = {
+        legs = Me.SCH.Emp.legs,   -- Arbatel Pants +1 (BIS: Arbatel Pants +3)
+    }
+    sets.buff['Parsimony'] = {
+        legs = Me.SCH.Emp.legs,   -- Arbatel Pants +1 (BIS: Arbatel Pants +3)
+    }
+    sets.buff['Celerity'] = {
+        feet = Me.SCH.Rel.feet,   -- Peda. Loafers (BIS: Peda. Loafers +3)
+    }
+    sets.buff['Alacrity'] = {
+        feet = Me.SCH.Rel.feet,   -- Peda. Loafers (BIS: Peda. Loafers +3)
+    }
+    sets.buff['Klimaform'] = {
+        feet = Me.SCH.Emp.feet,   -- Arbatel Loafers +1 (BIS: Arbatel Loafers +3)
+    }
+
+    sets.HPDown = {}
+    sets.HPCure = {}
+
+    sets.buff.Doom = set_combine(sets.buff.Doom or {}, {})
+
+    -- AF (Academic's) reforged base for now (only the Gown is owned). Upgrade to +3 for BIS.
+    sets.buff['Light Arts'] = {
+        -- legs = Me.SCH.AF.legs, -- get: not owned (BIS: Acad. Pants +3)
+    }
+    sets.buff['Dark Arts'] = {
+        body = Me.SCH.AF.body,    -- Academic's Gown (owned) (BIS: Acad. Gown +3)
+    }
+
+    sets.buff.Sublimation = {
+        -- head = Me.SCH.AF.head, -- get: not owned (BIS: Acad. Mortar. +3)
+        body  = Me.SCH.Rel.body,  -- Pedagogy Gown (BIS: Peda. Gown +3)
+        waist = "Embla Sash",
+    }
+    sets.buff.DTSublimation = {
+        waist = "Embla Sash",
+    }
+
+    -- Weapons sets
+    -- get: Akademos (main) + Enki Strap (sub), Khatvanga + Bloodrain Strap (Occult Acumen)
+    sets.weapons.Default = {
+        main = "Daybreak",
+        sub  = "Ammurapi Shield",
+    }
+    sets.weapons.Mpaca = {
+        main = "Mpaca's Staff",
+        sub  = "Willpower Grip", -- placeholder until mastered: replace with proper grip
+    }
+    sets.weapons.Daybreak = {
+        main = "Daybreak",
+        sub  = "Ammurapi Shield",
+    }
+
+    --- placeholder----
+    -- Referenced in SCH.lua but not yet gear-defined.
+    sets.element.Fire  = {}
+    sets.element.Ice   = {}
+    sets.element.Wind  = {}
+    sets.element.Earth = {}
+    sets.element.Water = {}
+    sets.element.Thunder = {}
+    sets.element.Light = {}
+    -- (sets.element.Dark already defined above)
+    sets.ResistantMagicBurst   = set_combine(sets.MagicBurst, {})
+    sets.RecoverBurst          = set_combine(sets.RecoverMP, {})
+    sets.ResistantRecoverBurst = set_combine(sets.RecoverBurst, {})
+    sets.MaxTP                 = {}
+    --- placeholder----
 end
 
 -- Select default macro book on initial load or subjob change.
 function select_default_macro_book()
-	-- Default macro set/book
-	if player.sub_job == 'DNC' then
-		set_macro_page(4, 2)
-	elseif player.sub_job == 'NIN' then
-		set_macro_page(5, 2)
-	elseif player.sub_job == 'WAR' then
-		set_macro_page(7, 2)
-	elseif player.sub_job == 'RUN' then
-		set_macro_page(3, 2)
-	elseif player.sub_job == 'THF' then
-		set_macro_page(2, 2)
-	elseif player.sub_job == 'RDM' then
-		set_macro_page(1, 2)
-	else
-		set_macro_page(6, 2)
-	end
-end
-
---Job Specific Trust Override
-function check_trust()
-	if not moving then
-		if state.AutoTrustMode.value and not data.areas.cities:contains(world.area) and (buffactive['Elvorseal'] or buffactive['Reive Mark'] or not player.in_combat) then
-			local party = windower.ffxi.get_party()
-			if party.p5 == nil then
-				local spell_recasts = windower.ffxi.get_spell_recasts()
-
-				if spell_recasts[980] < spell_latency and not have_trust("Yoran-Oran") then
-					windower.chat.input('/ma "Yoran-Oran (UC)" <me>')
-					tickdelay = os.clock() + 3
-					return true
-				elseif spell_recasts[952] < spell_latency and not have_trust("Koru-Moru") then
-					windower.chat.input('/ma "Koru-Moru" <me>')
-					tickdelay = os.clock() + 3
-					return true
-				elseif spell_recasts[967] < spell_latency and not have_trust("Qultada") then
-					windower.chat.input('/ma "Qultada" <me>')
-					tickdelay = os.clock() + 3
-					return true
-				elseif spell_recasts[914] < spell_latency and not have_trust("Ulmia") then
-					windower.chat.input('/ma "Ulmia" <me>')
-					tickdelay = os.clock() + 3
-					return true
-				elseif spell_recasts[979] < spell_latency and not have_trust("Selh'teus") then
-					windower.chat.input('/ma "Selh\'teus" <me>')
-					tickdelay = os.clock() + 3
-					return true
-				else
-					return false
-				end
-			end
-		end
-	end
-	return false
+    set_macro_page(1, 8)
 end

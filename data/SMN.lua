@@ -1,4 +1,4 @@
- -- SMN.lua — 
+-- SMN.lua — 
 --[[
     Commands:
     gs c petweather
@@ -6,7 +6,7 @@
     gs c siphon
         Dismiss avatar -> cast weather -> summon spirit -> Siphon -> release spirit
         -> re-summon avatar. Skips unavailable weather and preserves "no avatar out".
-    gs c pact <type>
+    gs c pact <type> [target]
         Uses the current avatar's pact of the requested type.
         Types: cure, curaga, buffOffense, buffDefense, buffSpecial, buffSpecial2,
         debuff1, debuff2, sleep, nuke2, nuke4, bp70, bp75, bp99, physical,
@@ -67,7 +67,7 @@ function job_setup()
         debuff2={Shiva='Sleepga',Leviathan='Slowga',Fenrir='Impact',Diabolos='Somnolence',Ramuh='Thunderspark',Siren='Bitter Elegy'},
         sleep={Shiva='Sleepga',Diabolos='Nightmare',['Cait Sith']='Mewing Lullaby'},
         nuke2={Ifrit='Fire II',Shiva='Blizzard II',Garuda='Aero II',Titan='Stone II',Ramuh='Thunder II',Leviathan='Water II',Siren='Tornado II'},
-        nuke4={Ifrit='Fire IV',Shiva='Blizzard IV',Garuda='Aero IV',Titan='Stone IV',Ramuh='Thunder IV',Leviathan='Water IV',Siren='Torando II'},
+        nuke4={Ifrit='Fire IV',Shiva='Blizzard IV',Garuda='Aero IV',Titan='Stone IV',Ramuh='Thunder IV',Leviathan='Water IV',Siren='Tornado II'},
         bp70={Ifrit='Flaming Crush',Shiva='Rush',Garuda='Predator Claws',Titan='Mountain Buster',Ramuh='Chaotic Strike',Leviathan='Spinning Dive',Carbuncle='Meteorite',Fenrir='Eclipse Bite',Diabolos='Nether Blast',['Cait Sith']='Regal Scratch'},
         bp75={Ifrit='Meteor Strike',Shiva='Heavenly Strike',Garuda='Wind Blade',Titan='Geocrush',Ramuh='Thunderstorm',Leviathan='Grand Fall',Carbuncle='Holy Mist',Fenrir='Lunar Bay',Diabolos='Night Terror',['Cait Sith']='Level ? Holy'},
         bp99={Ifrit='Conflag Strike',Titan='Crag Throw',Ramuh='Volt Strike',Siren='Hysteric Assault'},
@@ -75,9 +75,15 @@ function job_setup()
         physical={Carbuncle='Poison Nails',Fenrir='Eclipse Bite',Ifrit='Flaming Crush',Titan='Mountain Buster',Leviathan='Spinning Dive',Garuda='Predator Claws',Shiva='Rush',Ramuh='Volt Strike',Diabolos='Blindside',['Cait Sith']='Regal Gash',Siren='Hysteric Assault'},
         magical={Carbuncle='Holy Mist',Fenrir='Lunar Bay',Ifrit='Meteor Strike',Titan='Geocrush',Leviathan='Grand Fall',Garuda='Wind Blade',Shiva='Heavenly Strike',Ramuh='Thunderstorm',Diabolos='Nether Blast',['Cait Sith']='Level ? Holy',Siren='Sonic Buffet'}
     }
+    smn_cure_tiers = {
+        {name = 'Cure IV',  id = 4},
+        {name = 'Cure III', id = 3},
+        {name = 'Cure II',  id = 2},
+        {name = 'Cure',     id = 1},
+    }
     ConduitLock,ConduitLocked = true,nil
     state.PactSpamMode = M(false,'Pact Spam Mode')
-    state.AutoPetMenu = M(true,'Auto Pet Menu')
+    state.AutoPetMenu = M(false,'Auto Pet Menu')
     state.AutoFavor = M(true,'Auto Favor')
     state.AutoConvert = M(true,'Auto Convert')
     autows,autofood = 'Spirit Taker','Akamochi'
@@ -86,10 +92,42 @@ function job_setup()
         {"AutoBuffMode","Weapons","OffenseMode","WeaponskillMode","IdleMode","Passive","RuneElement","ElementalMode","CastingMode","TreasureMode"}
     )
 end
+local function get_cure_spell_id(spell)
+    if spell.id then return spell.id end
+    if res and res.spells and spell.english then
+        local entry = res.spells:with('en', spell.english)
+        if entry then return entry.id end
+    end
+    return nil
+end
+local function get_best_usable_cure(max_id)
+    local recasts = windower.ffxi.get_spell_recasts()
+    local limit = max_id or 4
+    for _, tier in ipairs(smn_cure_tiers) do
+        if tier.id <= limit and silent_can_use(tier.id) and (recasts[tier.id] or 0) < spell_latency then
+            return tier
+        end
+    end
+    return nil
+end
 function job_pretarget(spell,spellMap,eventArgs)
     handle_cait_redirect(spell,eventArgs)
 end
 function job_filter_precast(spell,spellMap,eventArgs)
+    if spell.action_type == 'Magic' and spell.english and spell.english:startswith('Cure ') and spell.english ~= 'Curaga' then
+        local spell_id = get_cure_spell_id(spell)
+        if spell.english == 'Cure V' or (spell_id and not silent_can_use(spell_id)) then
+            eventArgs.cancel = true
+            local fallback = get_best_usable_cure(4)
+            if fallback and spell.target and spell.target.id then
+                add_to_chat(122, spell.english..' unavailable; downgrading to '..fallback.name..'.')
+                windower.chat.input('/ma "'..fallback.name..'" '..spell.target.id)
+            else
+                add_to_chat(123, 'Abort: '..spell.english..' unavailable and no fallback Cure ready.')
+            end
+            return
+        end
+    end
     if pet.name == spell.english and pet.hpp > 50 then
         add_to_chat(122,"You already have that avatar active!")
         eventArgs.cancel = true
@@ -153,10 +191,11 @@ function job_aftercast(spell,spellMap,eventArgs)
         petWillAct = os.clock()
         if ConduitLocked and ConduitLocked ~= spell.english then
             ConduitLocked = nil
-            local slots = state.Weapons.value == 'None'
-                and 'main','sub','range','ammo','head','neck','lear','rear','body','hands','lring','rring','back','waist','legs','feet'
-                or 'range','ammo','head','neck','lear','rear','body','hands','lring','rring','back','waist','legs','feet'
-            enable(slots)
+            if state.Weapons.value == 'None' then
+                enable('main','sub','range','ammo','head','neck','lear','rear','body','hands','lring','rring','back','waist','legs','feet')
+            else
+                enable('range','ammo','head','neck','lear','rear','body','hands','lring','rring','back','waist','legs','feet')
+            end
         end
         equip(get_pet_midcast_set(spell,spellMap))
         local petSet = sets.midcast.Pet[spell.english]
@@ -184,16 +223,19 @@ function job_aftercast(spell,spellMap,eventArgs)
         end
         eventArgs.handled = true
     elseif pet_midaction() or avatars:contains(spell.english) then
-        if avatars:contains(spell.english) and state.AutoPetMenu.value and not cait_pending then
-            send_command('wait 1.5;input /pet')
-        end
         eventArgs.handled = true
     end
 end
 function job_pet_aftercast(spell,spellMap,eventArgs)
-    if state.PactSpamMode.value and spell.type == 'BloodPactRage' then
-        if windower.ffxi.get_ability_recasts()[173] == 0 then
-            windower.chat.input('/pet "'..spell.name..'" <t>')
+    if state.PactSpamMode.value
+        and spell.type == 'BloodPactRage'
+        and pet.isvalid
+        and avatars:contains(pet.name)
+    then
+        local bp_name = spell.name or spell.english
+        if bp_name and bp_name ~= '' and windower.ffxi.get_ability_recasts()[173] == 0 then
+            local target = (spell.target and spell.target.type == 'SELF') and '<me>' or '<t>'
+            windower.chat.input('/pet "'..bp_name..'" '..target)
         end
     end
 end
@@ -357,9 +399,20 @@ function handle_pacts(args)
     if not args[2] then return add_to_chat(123,'Abort: No blood pact type given.') end
     local pact = args[2]:lower()
     if not pacts[pact] then return add_to_chat(123,'Abort: Unknown blood pact type: '..pact) end
-    if not pacts[pact][pet.name] then return add_to_chat(123,'Abort: '..pet.name..' does not have a pact of type ['..pact..'].') end
+    local bp = pacts[pact][pet.name]
+    if not bp then return add_to_chat(123,'Abort: '..pet.name..' does not have a pact of type ['..pact..'].') end
     if pact == 'astralflow' and not buffactive['astral flow'] then return add_to_chat(123,'Abort: Astral Flow not active.') end
-    windower.chat.input('/pet "'..pacts[pact][pet.name]..'"')
+    local target = args[3]
+    if not target then
+        if pact == 'cure' or bp == 'Raise II' then
+            target = (player.target and player.target.type ~= 'MONSTER' and player.target.type ~= 'NONE') and '<t>' or '<me>'
+        elseif pact:startswith('buff') or pact == 'curaga' or bp == "Altana's Favor" then
+            target = '<me>'
+        else
+            target = '<t>'
+        end
+    end
+    windower.chat.input('/pet "'..bp..'" '..target)
 end
 function handle_pacthelp(args)
     local types = {'cure','curaga','buffoffense','buffdefense','buffspecial','buffspecial2','debuff1','debuff2','sleep','nuke2','nuke4','bp70','bp75','bp99','physical','magical','astralflow'}
@@ -411,7 +464,7 @@ function fire_cait_pact(pact,target)
     if recast and recast > 0 then
         return add_to_chat(123,'Abort: [Blood Pact: Ward] on cooldown ('..seconds_to_clock(recast)..').')
     end
-    windower.chat.input('/pet "'..pact..'"'..(target and ' '..target or ''))
+    windower.chat.input('/pet "'..pact..'" '..(target or '<me>'))
 end
 function fire_cait_pending()
     local p = cait_pending
@@ -464,11 +517,11 @@ function handle_smartcure(args)
     end
     if not silent_can_use(1) then return add_to_chat(123,'Abort: No Cure available on this sub job.') end
     local recasts = windower.ffxi.get_spell_recasts()
-    local names = {'Cure','Cure II','Cure III','Cure IV'}
+    local tier_names = {[1]='Cure',[2]='Cure II',[3]='Cure III',[4]='Cure IV'}
     local function cast(order)
-        for _,n in ipairs(order) do
-            if silent_can_use(n) and recasts[n] < spell_latency then
-                return windower.chat.input('/ma "'..names[n]..'" '..target.id)
+        for _,id in ipairs(order) do
+            if silent_can_use(id) and (recasts[id] or 0) < spell_latency then
+                return windower.chat.input('/ma "'..tier_names[id]..'" '..target.id)
             end
         end
         add_to_chat(123,'Abort: Appropriate cures are on cooldown.')

@@ -1,6 +1,9 @@
 ----
 -- Ullona_COR.lua
 -- COR job logic. Weapon state tokens are single words; item names are mapped below.
+-- Engaged gear is the normal melee TP set. GearSwap automatically uses sets.precast.RA
+-- and sets.midcast.RA for /ra, then returns to the engaged set after the shot.
+-- No distance check or manual melee/ranged mode is needed.
 -- WS handling deliberately never equips or reselects the ranged weapon.
 
 main_weapon_items = {
@@ -103,6 +106,8 @@ function job_pretarget(spell, spellMap, eventArgs)
 end
 
 function job_precast(spell, spellMap, eventArgs)
+    -- /ra uses the dedicated RA precast/midcast sets in the gear file.
+    -- This block records the selected gun and checks ammo; it does not override RA gear.
     if spell.action_type == 'Ranged Attack' then
         state.CombatWeapon:set(player.equipment.range)
     elseif spell.type == 'CorsairShot' then
@@ -160,6 +165,8 @@ function job_midcast(spell, action, spellMap, eventArgs)
 end
 
 function job_aftercast(spell, spellMap, eventArgs)
+    -- GearSwap restores the normal engaged (melee TP) set after /ra.
+    -- The delayed command below only re-locks the selected weapons.
     if spell.type == 'CorsairRoll' and not spell.interrupted then
         display_roll_info(spell)
     end

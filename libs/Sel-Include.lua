@@ -1364,25 +1364,39 @@ end
 -- Function to wrap logic for equipping gear on aftercast, status change, or user update.
 -- @param status : The current or new player status that determines what sort of gear to equip.
 function equip_gear_by_status(playerStatus, petStatus)
-    if _settings and _settings.debug_mode then add_to_chat(123,'Debug: Equip gear for status ['..tostring(playerStatus)..'], HP='..tostring(player.hp)) end
-	if player.hp > 0 then
-		playerStatus = playerStatus or player.status or 'Idle'
-		-- If status not defined, treat as idle.
-		-- Be sure to check for positive HP to make sure they're not dead.
-		if (playerStatus == 'Idle' or playerStatus == '') then
-			equip(get_idle_set(petStatus))
-		elseif playerStatus == 'Engaged' then
-			if player.target and player.target.model_size and player.target.distance < (5.2 + player.target.model_size) then
-				equip(get_melee_set(petStatus))
-			else
-				equip(get_idle_set(petStatus))
-			end
-		elseif playerStatus == 'Resting' then
-			equip(get_resting_set(petStatus))
-		end
-	end
-end
 
+    if _settings and _settings.debug_mode then
+        add_to_chat(123, 'Debug: Equip gear for status [' ..
+            tostring(playerStatus) .. '], HP=' .. tostring(player.hp))
+    end
+
+    -- Make sure player data exists and the player is alive.
+    if not player or not player.hp or player.hp <= 0 then
+        return
+    end
+
+    playerStatus = playerStatus or player.status or 'Idle'
+
+    if playerStatus == 'Idle' or playerStatus == '' then
+        equip(get_idle_set(petStatus))
+
+    elseif playerStatus == 'Engaged' then
+        local target = player.target
+
+        if target
+            and target.model_size
+            and target.distance
+            and target.distance < (5.2 + target.model_size) then
+
+            equip(get_melee_set(petStatus))
+        else
+            equip(get_idle_set(petStatus))
+        end
+
+    elseif playerStatus == 'Resting' then
+        equip(get_resting_set(petStatus))
+    end
+end
 
   
 -- Functions for constructing default gear sets based on status.

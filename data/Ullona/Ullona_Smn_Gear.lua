@@ -53,10 +53,10 @@ function user_job_setup()
     send_command('bind !q gs c weapons default;gs c reset CastingMode')
     send_command('bind ^a gs c wheelavatar')
 
-    -- Pet commands: Alt+W = Assault, Alt+E = Retreat, Alt+R = Release.
-    send_command('bind !w input /pet "Assault" <t>')
-    send_command('bind !e input /pet "Retreat" <me>')
-    send_command('bind !r input /pet "Release" <me>')
+    -- Pet commands: Shift+1 = Assault, Shift+2 = Retreat, Shift+3 = Release.
+    send_command('bind ~1 input /pet "Assault" <t>')
+    send_command('bind ~2 input /pet "Retreat" <me>')
+    send_command('bind ~3 input /pet "Release" <me>')
 end
 
 function user_job_unload()
@@ -66,10 +66,11 @@ function user_job_unload()
     send_command('unbind ^q')
     send_command('unbind !q')
     send_command('unbind ^a')
-    send_command('unbind !w')
-    send_command('unbind !e')
-    send_command('unbind !r')
+    send_command('unbind ~1')
+    send_command('unbind ~2')
+    send_command('unbind ~3')
 end
+
 
 function user_job_lockstyle()
     send_command('input /lockstyleset 7')

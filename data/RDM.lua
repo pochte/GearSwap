@@ -12,7 +12,7 @@ off_weapon_items = {
     Machaera = "Machaera",
     GletisKnife = "Gleti's Knife",
     Daybreak = "Daybreak",
-    sub="Ammurapi Shield",
+    AmmurapiShield = "Ammurapi Shield",
     Culminus = "Culminus",
     SacroBulwark = "Sacro Bulwark",
     ArchdukeShield = "Archduke's Shield",
@@ -96,6 +96,7 @@ function job_setup()
     )
     state.OffWeapon:options(
         'None',
+        'AmmurapiShield',
         'Culminus',
         'SacroBulwark',
         'ArchdukeShield',
@@ -103,7 +104,6 @@ function job_setup()
         'Machaera',
         'GletisKnife',
         'Daybreak'
-        
     )
 end
 -- Weapon locking helper.
@@ -417,7 +417,7 @@ function on_debuff_action(act)
     end
     if landed and os.clock() - gain_str_last > 3 then
         gain_str_last = os.clock()
-        cast_gain_str:schedule(1.2)
+        coroutine.schedule(cast_gain_str, 1.2)
     end
 end
 function handle_autogain(cmdParams)
@@ -446,7 +446,9 @@ end
 function job_pretarget(spell, spellMap, eventArgs)
 end
 function job_precast(spell, spellMap, eventArgs)
-    check_ecphoria_for_ja(spell)
+    if check_ecphoria_for_ja then
+        check_ecphoria_for_ja(spell)
+    end
     if spell.english == 'Spontaneity'
         and try_gain_before_spontaneity(spell, eventArgs) then
         return
@@ -1254,8 +1256,6 @@ function handle_elemental(cmdParams)
             ' nukes on cooldown or not enough MP.'
         )
     elseif command:contains('tier') then
-        local spell_recasts =
-            windower.ffxi.get_spell_recasts()
         local tierlist = {
             ['tier1']='',
             ['tier2']=' II',
@@ -1454,8 +1454,6 @@ function check_arts()
         local abil_recasts =
             windower.ffxi.get_ability_recasts()
         if not buffactive.Composure then
-            local abil_recasts =
-                windower.ffxi.get_ability_recasts()
             if abil_recasts[50] < latency then
                 tickdelay =
                     os.clock() + 1.1
@@ -1587,6 +1585,7 @@ function check_buffup()
 end
 -- Smart Cure.
 function handle_smartcure(cmdParams)
+    local cureTarget
     if cmdParams[2] then
         if tonumber(cmdParams[2]) then
             cureTarget =
@@ -1598,10 +1597,10 @@ function handle_smartcure(cmdParams)
                 table.concat(cmdParams, ' ', 2)
             cureTarget =
                 get_closest_mob_by_name(cureTarget)
-            if not cureTarget.name then
+            if not cureTarget or not cureTarget.name then
                 cureTarget = player.target
             end
-            if not cureTarget.name then
+            if not cureTarget or not cureTarget.name then
                 cureTarget = player
             end
         end
@@ -1611,6 +1610,9 @@ function handle_smartcure(cmdParams)
         cureTarget = player
     else
         cureTarget = player.target
+    end
+    if not cureTarget or not cureTarget.id then
+        cureTarget = player
     end
     if cureTarget.status == 2
         or cureTarget.status == 3 then
@@ -1630,15 +1632,15 @@ function handle_smartcure(cmdParams)
         })
         return
     elseif cureTarget.in_alliance then
-        cureTarget.hp =
-            find_player_in_alliance(cureTarget.name).hp
-        local est_max_hp =
-            cureTarget.hp /
-            (cureTarget.hpp / 100)
-        missingHP =
-            math.floor(
-                est_max_hp - cureTarget.hp
-            )
+        local alliance_member = find_player_in_alliance(cureTarget.name)
+        if alliance_member and cureTarget.hpp and cureTarget.hpp > 0 then
+            cureTarget.hp = alliance_member.hp
+            local est_max_hp = cureTarget.hp / (cureTarget.hpp / 100)
+            missingHP = math.floor(est_max_hp - cureTarget.hp)
+        else
+            local est_current_hp = 1800 * ((cureTarget.hpp or 100) / 100)
+            missingHP = math.floor(1800 - est_current_hp)
+        end
     else
         local est_current_hp =
             1800 * (cureTarget.hpp / 100)
@@ -1647,10 +1649,12 @@ function handle_smartcure(cmdParams)
                 1800 - est_current_hp
             )
     end
-    check_aurorastorm_for_cure(
-        missingHP,
-        cureTarget
-    )
+    if check_aurorastorm_for_cure then
+        check_aurorastorm_for_cure(
+            missingHP,
+            cureTarget
+        )
+    end
     if missingHP < 250 then
         if spell_recasts[1] < spell_latency then
             windower.chat.input(
@@ -1736,20 +1740,31 @@ function handle_smartcuraga(cmdParams)
     else
         cureTarget = player
     end
+    if not cureTarget or not cureTarget.id then
+        cureTarget = player
+    end
     if cureTarget.status == 2 or cureTarget.status == 3 then
         windower.chat.input('/ma "Raise II" '..cureTarget.id..'')
         return
     end
     local missingHP
     if cureTarget.in_alliance then
-        cureTarget.hp = find_player_in_alliance(cureTarget.name).hp
-        local est_max_hp = cureTarget.hp / (cureTarget.hpp/100)
-        missingHP = math.floor(est_max_hp - cureTarget.hp)
+        local alliance_member = find_player_in_alliance(cureTarget.name)
+        if alliance_member and cureTarget.hpp and cureTarget.hpp > 0 then
+            cureTarget.hp = alliance_member.hp
+            local est_max_hp = cureTarget.hp / (cureTarget.hpp/100)
+            missingHP = math.floor(est_max_hp - cureTarget.hp)
+        else
+            local est_current_hp = 1800 * ((cureTarget.hpp or 100)/100)
+            missingHP = math.floor(1800 - est_current_hp)
+        end
     else
         local est_current_hp = 1800 * (cureTarget.hpp/100)
         missingHP = math.floor(1800 - est_current_hp)
     end
-    check_aurorastorm_for_cure(missingHP, cureTarget)
+    if check_aurorastorm_for_cure then
+        check_aurorastorm_for_cure(missingHP, cureTarget)
+    end
     local spell_recasts = windower.ffxi.get_spell_recasts()
     local tiers
     if missingHP < 300 then
